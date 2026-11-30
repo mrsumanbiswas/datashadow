@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { aadhaarValid, luhnValid, verhoeffValid } from '@shared/checksums.ts';
 import { detect, type DetectionKind } from '@shared/detect.ts';
 import type { DemoVault, SpanLabel } from '@shared/types.ts';
+import demo from '../../public/demo/suman.json';
 
 const kinds = (text: string): DetectionKind[] => detect(text).map((d) => d.kind);
 
@@ -82,7 +82,7 @@ describe('precision on ordinary narrations and amounts', () => {
 });
 
 describe('recall and precision on the demo vault', () => {
-  const vault = JSON.parse(readFileSync(new URL('../../public/demo/suman.json', import.meta.url), 'utf8')) as DemoVault;
+  const vault = demo as DemoVault;
   const covered: Partial<Record<SpanLabel, DetectionKind>> = { PHONE: 'PHONE', PAN: 'PAN', UPI_ID: 'UPI_ID' };
 
   it('finds every labelled phone, PAN and UPI ID, and nothing else', () => {
