@@ -128,3 +128,6 @@ h1, h2, p { margin: 0; }
 .mini { display: flex; flex-direction: column; }
 .mini__row { display: grid; grid-template-columns: 64px 1fr 120px; gap: 12px; padding: 10px 0; border-top: 1px solid var(--ds-line); }
 .mini__nar { overflow-wrap: anywhere; }
+
+/* The sidebar is narrow: keep the three privacy levels inside it. */
+.side .seg__btn { padding: 6px 8px; }

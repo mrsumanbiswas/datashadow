@@ -1,6 +1,5 @@
-@import '@fontsource-variable/bricolage-grotesque';
-@import '@fontsource-variable/hanken-grotesk';
-@import '@fontsource-variable/chivo-mono';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/jetbrains-mono';
 @import './styles/tokens.css';
 @import './styles/app.css';
 

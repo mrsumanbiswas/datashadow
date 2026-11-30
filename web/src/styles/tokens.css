@@ -33,19 +33,19 @@
   --ds-radius-lg: 12px;
   --ds-radius-full: 999px;
 
-  --ds-font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
-  --ds-font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
-  --ds-font-mono: 'Chivo Mono Variable', ui-monospace, monospace;
+  --ds-font-display: 'Space Grotesk Variable', system-ui, sans-serif;
+  --ds-font-ui: 'Space Grotesk Variable', system-ui, sans-serif;
+  --ds-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 }
 
 /* Type styles, mirrored from the Figma text styles. */
-.t-display-xl { font: 600 64px/64px var(--ds-font-display); letter-spacing: -0.03em; }
-.t-display-l { font: 600 44px/48px var(--ds-font-display); letter-spacing: -0.025em; }
-.t-display-m { font: 600 30px/36px var(--ds-font-display); letter-spacing: -0.02em; }
-.t-heading { font: 600 17px/24px var(--ds-font-ui); }
+.t-display-xl { font: 700 60px/64px var(--ds-font-display); letter-spacing: -0.045em; }
+.t-display-l { font: 700 40px/46px var(--ds-font-display); letter-spacing: -0.04em; }
+.t-display-m { font: 700 28px/34px var(--ds-font-display); letter-spacing: -0.035em; }
+.t-heading { font: 700 16px/24px var(--ds-font-ui); letter-spacing: -0.01em; }
 .t-body { font: 400 14px/22px var(--ds-font-ui); }
 .t-body-sm { font: 400 12px/18px var(--ds-font-ui); }
 .t-label { font: 700 11px/14px var(--ds-font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
 .t-mono { font: 400 13px/20px var(--ds-font-mono); }
 .t-mono-sm { font: 400 11px/16px var(--ds-font-mono); }
-.t-mono-strong { font: 600 13px/20px var(--ds-font-mono); }
+.t-mono-strong { font: 500 13px/20px var(--ds-font-mono); }
