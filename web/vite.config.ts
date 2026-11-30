@@ -9,5 +9,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: { '@shared': shared } },
   server: { fs: { allow: ['..'] } },
+  // Never inline assets as data: URIs; the production CSP only allows same-origin files.
+  build: { assetsInlineLimit: 0 },
   test: { include: ['src/**/*.test.ts'] },
 })

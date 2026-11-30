@@ -16,3 +16,4 @@ server/bin/
 eval/out/
 test-results/
 playwright-report/
+!.env.example

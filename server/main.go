@@ -8,6 +8,21 @@ import (
 	"time"
 )
 
+// healthcheck probes the local server and returns a process exit code. The runtime
+// image has no shell or curl, so the binary checks itself: `server -healthcheck`.
+func healthcheck(port string) int {
+	c := http.Client{Timeout: 3 * time.Second}
+	res, err := c.Get("http://127.0.0.1:" + port + "/healthz")
+	if err != nil {
+		return 1
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return 1
+	}
+	return 0
+}
+
 const maxRequestBytes = 8 << 20 // 8 MiB
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -53,6 +68,9 @@ func main() {
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
+	}
+	if len(os.Args) > 1 && os.Args[1] == "-healthcheck" {
+		os.Exit(healthcheck(port))
 	}
 	origin := os.Getenv("ALLOW_ORIGIN")
 	if origin == "" {

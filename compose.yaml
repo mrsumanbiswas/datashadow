@@ -1,0 +1,75 @@
+# DataShadow: the API server and the web app.
+#
+#   cp .env.example .env
+#   docker compose up -d --build     # or: podman compose up -d --build
+#   open http://localhost:8081
+#
+# To publish the API on 127.0.0.1 for local development, add compose.dev.yaml:
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+
+# Every container drops all Linux capabilities, can't gain new privileges, and
+# has a read-only filesystem (writable only where a service lists a tmpfs).
+x-hardened: &hardened
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+
+services:
+  server:
+    <<: *hardened
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    image: datashadow-server:local
+    container_name: datashadow_server
+    # The server writes nothing, so any unprivileged id works.
+    user: "65532:65532"
+    environment:
+      - PORT=8080
+      - ALLOW_ORIGIN=${ALLOW_ORIGIN:-http://localhost:8081}
+      - GOMEMLIMIT=${GOMEMLIMIT:-200MiB}
+    tmpfs:
+      - /tmp
+    # Only the web container can reach it. Nothing is published to the host;
+    # compose.dev.yaml does that for development.
+    networks:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/app/datashadow-server", "-healthcheck"]
+      interval: 10s
+      timeout: 4s
+      retries: 3
+
+  web:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    image: datashadow-web:local
+    container_name: datashadow_web
+    user: "101:101" # the nginx-unprivileged image's user
+    ports:
+      - "${WEB_PORT:-8081}:8080"
+    tmpfs:
+      - /tmp
+    depends_on:
+      server:
+        condition: service_healthy
+    # backend reaches the API; frontend carries the published port.
+    networks:
+      - backend
+      - frontend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 10s
+      timeout: 4s
+      retries: 3
+
+networks:
+  # No route in or out, so the API can only be reached by its neighbours.
+  backend:
+    internal: true
+  frontend: {}

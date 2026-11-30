@@ -1,0 +1,14 @@
+# Development additions to compose.yaml:
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+#
+# Publishes the API on 127.0.0.1 only, so `npm run dev` and the end-to-end
+# tests can reach it from the host.
+services:
+  server:
+    ports:
+      - "127.0.0.1:8080:8080"
+    # A published port needs a network that isn't internal.
+    networks:
+      - backend
+      - frontend

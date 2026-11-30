@@ -1,0 +1,8 @@
+# Allow list: only what the images need leaves the working tree.
+*
+!web
+!shared
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
