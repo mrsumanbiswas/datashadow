@@ -68,11 +68,12 @@ generates lets the page connect to itself and to that API origin only.
 
 ```sh
 cp .env.example .env              # set ALLOW_ORIGIN to the web app's https origin
-docker compose up -d --build server
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build server
 ```
 
-The API allows cross-origin calls only from `ALLOW_ORIGIN`. Put it behind TLS
-(for example a reverse proxy or a tunnel); it speaks plain HTTP itself.
+The overlay publishes the API on `127.0.0.1:8080` only, for a reverse proxy or a
+tunnel on the same host. The API allows cross-origin calls only from
+`ALLOW_ORIGIN` and speaks plain HTTP itself, so put TLS in front of it.
 
 ## Tests
 

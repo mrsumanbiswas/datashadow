@@ -131,3 +131,28 @@ h1, h2, p { margin: 0; }
 
 /* The sidebar is narrow: keep the three privacy levels inside it. */
 .side .seg__btn { padding: 6px 8px; }
+
+/* Phones: the sidebar becomes a bottom tab bar and everything stacks. */
+.mobilebar { display: none; }
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; }
+  .mobilebar { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--ds-line); position: sticky; top: 0; background: var(--ds-bg-paper); z-index: 5; }
+  .mobilebar__status { display: flex; align-items: center; gap: 6px; color: var(--ds-ink-muted); }
+  .side { position: fixed; inset: auto 0 0 0; top: auto; height: auto; flex-direction: row; padding: 8px; gap: 0; border-right: 0; border-top: 1px solid var(--ds-line); background: var(--ds-bg-surface); z-index: 10; }
+  .side > div:first-child, .side__spacer, .side__level { display: none; }
+  .side__nav { flex-direction: row; width: 100%; gap: 2px; }
+  .side__item { flex: 1; flex-direction: column; gap: 4px; padding: 6px 2px; font-size: 12px; justify-content: center; align-items: center; text-align: center; }
+  .main { padding: 16px 16px 96px; }
+  h1.t-display-l { font: 700 28px/34px var(--ds-font-display); letter-spacing: -0.035em; }
+  .t-display-xl { font-size: 40px; line-height: 46px; }
+  .card { padding: 20px; }
+  .view__actions { width: 100%; }
+  .view__actions .btn { flex: 1; }
+  .bars { gap: 6px; height: 150px; }
+  .txn { grid-template-columns: 1fr; }
+  .txn__main { padding-right: 0; }
+  .txn__shadow { border: 1px dashed var(--ds-leak); border-radius: var(--ds-radius-sm); margin-bottom: 10px; }
+  .lens-head { display: none; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .frow__key { width: 80px; }
+}
