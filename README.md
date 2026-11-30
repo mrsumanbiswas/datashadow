@@ -50,6 +50,30 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 (cd web && npm ci && npm run dev) # app on :5173
 ```
 
+## Deploy
+
+The web app is static and the API is a single container, so they can live on
+different hosts.
+
+**Web (static hosting, e.g. Cloudflare Pages)**
+
+- Build command: `npm ci && npm run build:pages`, from the `web/` folder
+- Output directory: `web/dist`
+- Build variable: `VITE_API_BASE=https://api.your-domain` (must be https)
+
+`build:pages` writes `_headers` and `_redirects`. The Content-Security-Policy it
+generates lets the page connect to itself and to that API origin only.
+
+**API (any host that runs containers)**
+
+```sh
+cp .env.example .env              # set ALLOW_ORIGIN to the web app's https origin
+docker compose up -d --build server
+```
+
+The API allows cross-origin calls only from `ALLOW_ORIGIN`. Put it behind TLS
+(for example a reverse proxy or a tunnel); it speaks plain HTTP itself.
+
 ## Tests
 
 ```sh
