@@ -25,7 +25,7 @@ export interface LeakReport {
 
 const PROFILE_FIELDS = [
   'full_name', 'phone', 'email', 'aadhaar', 'pan', 'upi', 'card',
-  'account_number', 'dob', 'pin', 'employer', 'ifsc',
+  'account_number', 'dob', 'pin', 'employer', 'ifsc', 'monthly_income',
 ] as const;
 
 const MIN_LENGTH = 4;

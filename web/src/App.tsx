@@ -1,17 +1,43 @@
-import { OPERATION_LIST } from '@shared/registry.ts';
+import { useEffect } from 'react';
+import { Sidebar } from './components/Sidebar.tsx';
+import { connectDebugStream, loadVault, watchConnectivity } from './state/actions.ts';
+import { useStore } from './state/store.ts';
+import { InspectorView } from './views/InspectorView.tsx';
+import { EvaluationView, ImportView, ShareView } from './views/StubViews.tsx';
+import { VaultView } from './views/VaultView.tsx';
 
 export default function App() {
+  const view = useStore((s) => s.view);
+  const hasVault = useStore((s) => s.vault !== null);
+
+  useEffect(() => {
+    void loadVault();
+    const stopStream = connectDebugStream();
+    const stopWatch = watchConnectivity();
+    return () => {
+      stopStream();
+      stopWatch();
+    };
+  }, []);
+
   return (
-    <main style={{ padding: 'var(--ds-space-6)' }}>
-      <p className="t-label" style={{ color: 'var(--ds-ink-muted)' }}>
-        Vault · November 2026
-      </p>
-      <h1 className="t-display-l" style={{ margin: 0 }}>
-        DataShadow
-      </h1>
-      <p className="t-body" style={{ color: 'var(--ds-ink-muted)' }}>
-        {OPERATION_LIST.length} operations registered
-      </p>
-    </main>
+    <div className="app">
+      <Sidebar />
+      <main className="main">
+        {!hasVault ? (
+          <p className="t-body muted">Loading vault…</p>
+        ) : view === 'vault' ? (
+          <VaultView />
+        ) : view === 'inspector' ? (
+          <InspectorView />
+        ) : view === 'import' ? (
+          <ImportView />
+        ) : view === 'share' ? (
+          <ShareView />
+        ) : (
+          <EvaluationView />
+        )}
+      </main>
+    </div>
   );
 }

@@ -31,6 +31,11 @@ describe('leak scanner', () => {
     expect(ids).toContain('arjun@okaxis');
   });
 
+  it('treats a numeric profile field such as income as sensitive', () => {
+    const r = scanPayload('{"profile":{"monthly_income":78500}}', values);
+    expect(r.hits.map((h) => h.fieldId)).toContain('profile.monthly_income');
+  });
+
   it('finds nothing in a payload without sensitive values', () => {
     const r = scanPayload('{"month":"2026-11","spent":1200}', values);
     expect(r.hits).toEqual([]);

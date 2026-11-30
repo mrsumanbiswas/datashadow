@@ -2,6 +2,7 @@
 @import '@fontsource-variable/hanken-grotesk';
 @import '@fontsource-variable/chivo-mono';
 @import './styles/tokens.css';
+@import './styles/app.css';
 
 *,
 *::before,
