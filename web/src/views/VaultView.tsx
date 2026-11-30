@@ -5,7 +5,7 @@ import { Button, Card } from '../components/ui.tsx';
 import { dayMonth, kb, monthLong, monthShort, rupees, signedRupees } from '../lib/format.ts';
 import type { ExportResult, InsightsResult, SearchResult, SummaryResult } from '../ops/results.ts';
 import { runOperation } from '../state/actions.ts';
-import { setState, useStore } from '../state/store.ts';
+import { getState, setState, useStore } from '../state/store.ts';
 
 const BAR_AREA = 150;
 
@@ -190,7 +190,8 @@ export function VaultView() {
   const busy = useStore((s) => s.busy);
 
   useEffect(() => {
-    void runOperation('insights');
+    const { results, busy: inFlight } = getState();
+    if (!results.insights && !inFlight.insights) void runOperation('insights');
   }, []);
 
   const doExport = async () => {
