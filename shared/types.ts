@@ -1,0 +1,60 @@
+/** Shared types for the web app, workers and evaluation scripts. */
+
+export type SensitivityClass =
+  | 'direct_identifier'
+  | 'quasi_identifier'
+  | 'sensitive_attribute'
+  | 'non_sensitive';
+
+export type Decision = 'LOCAL' | 'REMOTE_DERIVED' | 'HYBRID' | 'BLOCK';
+
+export type PrivacyLevel = 'strict' | 'balanced' | 'open';
+
+/** `naive` sends raw data and skips every transform; it exists to be measured against. */
+export type PolicyMode = 'protected' | 'naive';
+
+export type SpanLabel = 'PERSON' | 'UPI_ID' | 'PHONE' | 'PAN' | 'ACCOUNT';
+
+export interface Span {
+  start: number;
+  end: number;
+  label: SpanLabel;
+}
+
+export interface Person {
+  id: string;
+  full_name: string;
+  first_name: string;
+  last_name: string;
+  dob: string;
+  phone: string;
+  email: string;
+  aadhaar: string;
+  pan: string;
+  upi: string;
+  card: string;
+  city: string;
+  state: string;
+  pin: string;
+  employer: string;
+  monthly_income: number;
+  bank: string;
+  ifsc: string;
+  account_number: string;
+}
+
+export interface Txn {
+  id: string;
+  person_id: string;
+  date: string;
+  amount: number;
+  category: string;
+  channel: string;
+  narration: string;
+  spans: Span[];
+}
+
+export interface DemoVault {
+  person: Person;
+  transactions: Txn[];
+}
