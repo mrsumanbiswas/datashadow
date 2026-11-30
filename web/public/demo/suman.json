@@ -1,0 +1,3892 @@
+{
+ "person": {
+  "id": "p-demo",
+  "full_name": "Suman Biswas",
+  "first_name": "Suman",
+  "last_name": "Biswas",
+  "dob": "1976-12-25",
+  "phone": "7204596257",
+  "email": "suman.biswas67@example.com",
+  "aadhaar": "577759468393",
+  "pan": "ZXSPB6008D",
+  "upi": "suman.b@paytm",
+  "card": "5395208974528938",
+  "city": "Kochi",
+  "state": "Kerala",
+  "pin": "682030",
+  "employer": "KESTREL LABS PVT LTD",
+  "monthly_income": 78500,
+  "bank": "Paytm",
+  "ifsc": "PYTM0HD2XGJ",
+  "account_number": "528934085557"
+ },
+ "transactions": [
+  {
+   "id": "p-demo-202512-000",
+   "person_id": "p-demo",
+   "date": "2025-12-02",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-014",
+   "person_id": "p-demo",
+   "date": "2025-12-02",
+   "amount": -1264.03,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "VI 7204596257 BILL",
+   "spans": [
+    {
+     "start": 3,
+     "end": 13,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202512-005",
+   "person_id": "p-demo",
+   "date": "2025-12-03",
+   "amount": -6305.4,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "FLIPKART 2458",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-020",
+   "person_id": "p-demo",
+   "date": "2025-12-03",
+   "amount": -3663.03,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "MYNTRA 8009",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-001",
+   "person_id": "p-demo",
+   "date": "2025-12-04",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD ARJUN/RENT DEC",
+   "spans": [
+    {
+     "start": 5,
+     "end": 19,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202512-004",
+   "person_id": "p-demo",
+   "date": "2025-12-05",
+   "amount": -335.8,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 6619",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-016",
+   "person_id": "p-demo",
+   "date": "2025-12-05",
+   "amount": -2383.83,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 9429",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-017",
+   "person_id": "p-demo",
+   "date": "2025-12-05",
+   "amount": -726.32,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 4551",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-022",
+   "person_id": "p-demo",
+   "date": "2025-12-07",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/PRIYA/priya@okicici/957555321",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 23,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202512-012",
+   "person_id": "p-demo",
+   "date": "2025-12-08",
+   "amount": -691.55,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "MEDPLUS",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-024",
+   "person_id": "p-demo",
+   "date": "2025-12-08",
+   "amount": -300.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@okaxis/543794066",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202512-003",
+   "person_id": "p-demo",
+   "date": "2025-12-11",
+   "amount": -1510.01,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "RELIANCE FRESH ORDER 5995",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-025",
+   "person_id": "p-demo",
+   "date": "2025-12-14",
+   "amount": -329.89,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "SPOTIFY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-007",
+   "person_id": "p-demo",
+   "date": "2025-12-15",
+   "amount": -1428.48,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 1597",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-008",
+   "person_id": "p-demo",
+   "date": "2025-12-16",
+   "amount": -1441.05,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202512-009",
+   "person_id": "p-demo",
+   "date": "2025-12-18",
+   "amount": -873.48,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "MEDPLUS",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-015",
+   "person_id": "p-demo",
+   "date": "2025-12-18",
+   "amount": -639.73,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 3231",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-013",
+   "person_id": "p-demo",
+   "date": "2025-12-19",
+   "amount": -800.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@okhdfcbank/666802017",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 24,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202512-010",
+   "person_id": "p-demo",
+   "date": "2025-12-24",
+   "amount": -1004.73,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "INDIGO AIRLINES 241",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-021",
+   "person_id": "p-demo",
+   "date": "2025-12-28",
+   "amount": -3341.5,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "OLA 288",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-026",
+   "person_id": "p-demo",
+   "date": "2025-12-28",
+   "amount": -2400.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@okaxis/703690229",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202512-023",
+   "person_id": "p-demo",
+   "date": "2025-12-29",
+   "amount": -200.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ROHAN/rohan@okaxis/368986449",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202512-011",
+   "person_id": "p-demo",
+   "date": "2025-12-30",
+   "amount": -149.14,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "SPOTIFY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-018",
+   "person_id": "p-demo",
+   "date": "2025-12-30",
+   "amount": -457.21,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 4054",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-002",
+   "person_id": "p-demo",
+   "date": "2025-12-31",
+   "amount": -622.13,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 7670",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-006",
+   "person_id": "p-demo",
+   "date": "2025-12-31",
+   "amount": -5899.33,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "FLIPKART 4682",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202512-019",
+   "person_id": "p-demo",
+   "date": "2025-12-31",
+   "amount": -870.43,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "JIO 7204596257 BILL",
+   "spans": [
+    {
+     "start": 4,
+     "end": 14,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202601-028",
+   "person_id": "p-demo",
+   "date": "2026-01-01",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD NEHA/RENT JAN",
+   "spans": [
+    {
+     "start": 5,
+     "end": 18,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202601-041",
+   "person_id": "p-demo",
+   "date": "2026-01-01",
+   "amount": -2773.92,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "RELIANCE FRESH ORDER 3140",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-027",
+   "person_id": "p-demo",
+   "date": "2026-01-02",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-032",
+   "person_id": "p-demo",
+   "date": "2026-01-02",
+   "amount": -5946.16,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AMAZON PAY 4214",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-031",
+   "person_id": "p-demo",
+   "date": "2026-01-03",
+   "amount": -6406.63,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AMAZON PAY 4670",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-036",
+   "person_id": "p-demo",
+   "date": "2026-01-06",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@paytm/110521732",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202601-045",
+   "person_id": "p-demo",
+   "date": "2026-01-06",
+   "amount": -1199.9,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202601-051",
+   "person_id": "p-demo",
+   "date": "2026-01-06",
+   "amount": -2400.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ROHAN/rohan@okaxis/809690953",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202601-040",
+   "person_id": "p-demo",
+   "date": "2026-01-10",
+   "amount": -2146.51,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "ZEPTO ORDER 6935",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-043",
+   "person_id": "p-demo",
+   "date": "2026-01-15",
+   "amount": -200.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@oksbi/142359887",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202601-039",
+   "person_id": "p-demo",
+   "date": "2026-01-17",
+   "amount": -520.1,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "RELIANCE FRESH ORDER 8799",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-030",
+   "person_id": "p-demo",
+   "date": "2026-01-18",
+   "amount": -642.18,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 3770",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-049",
+   "person_id": "p-demo",
+   "date": "2026-01-18",
+   "amount": -1408.5,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "FLIPKART 8063",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-044",
+   "person_id": "p-demo",
+   "date": "2026-01-20",
+   "amount": -416.98,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "BOOKMYSHOW",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-042",
+   "person_id": "p-demo",
+   "date": "2026-01-22",
+   "amount": -2752.41,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 9448",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-046",
+   "person_id": "p-demo",
+   "date": "2026-01-22",
+   "amount": -200.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@okaxis/797099394",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 20,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202601-047",
+   "person_id": "p-demo",
+   "date": "2026-01-22",
+   "amount": -3029.06,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "IRCTC 384",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-029",
+   "person_id": "p-demo",
+   "date": "2026-01-23",
+   "amount": -295.05,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 4777",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-034",
+   "person_id": "p-demo",
+   "date": "2026-01-23",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@oksbi/242308067",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 19,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202601-048",
+   "person_id": "p-demo",
+   "date": "2026-01-23",
+   "amount": -383.96,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 6028",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-037",
+   "person_id": "p-demo",
+   "date": "2026-01-24",
+   "amount": -354.26,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 5300",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-052",
+   "person_id": "p-demo",
+   "date": "2026-01-24",
+   "amount": -300.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ROHAN/rohan@okicici/906364368",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 23,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202601-033",
+   "person_id": "p-demo",
+   "date": "2026-01-25",
+   "amount": -913.21,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "AIRTEL 7204596257 BILL",
+   "spans": [
+    {
+     "start": 7,
+     "end": 17,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202601-035",
+   "person_id": "p-demo",
+   "date": "2026-01-26",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ROHAN/rohan@okaxis/732031179",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202601-050",
+   "person_id": "p-demo",
+   "date": "2026-01-29",
+   "amount": -2597.51,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "IRCTC 914",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202601-038",
+   "person_id": "p-demo",
+   "date": "2026-01-30",
+   "amount": -535.05,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 8368",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-057",
+   "person_id": "p-demo",
+   "date": "2026-02-01",
+   "amount": -1043.23,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "OLA 420",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-053",
+   "person_id": "p-demo",
+   "date": "2026-02-02",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-065",
+   "person_id": "p-demo",
+   "date": "2026-02-02",
+   "amount": -245.96,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 8761",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-054",
+   "person_id": "p-demo",
+   "date": "2026-02-05",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD ROHAN/RENT FEB",
+   "spans": [
+    {
+     "start": 5,
+     "end": 19,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202602-064",
+   "person_id": "p-demo",
+   "date": "2026-02-06",
+   "amount": -6156.21,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "FLIPKART 7046",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-073",
+   "person_id": "p-demo",
+   "date": "2026-02-06",
+   "amount": -371.96,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 1825",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-066",
+   "person_id": "p-demo",
+   "date": "2026-02-07",
+   "amount": -502.87,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 6381",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-074",
+   "person_id": "p-demo",
+   "date": "2026-02-09",
+   "amount": -2436.26,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "INDIGO AIRLINES 346",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-058",
+   "person_id": "p-demo",
+   "date": "2026-02-11",
+   "amount": -701.27,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202602-056",
+   "person_id": "p-demo",
+   "date": "2026-02-12",
+   "amount": -3813.22,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AMAZON PAY 6904",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-062",
+   "person_id": "p-demo",
+   "date": "2026-02-12",
+   "amount": -2268.99,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "INDIGO AIRLINES 742",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-068",
+   "person_id": "p-demo",
+   "date": "2026-02-12",
+   "amount": -603.37,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 4741",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-070",
+   "person_id": "p-demo",
+   "date": "2026-02-13",
+   "amount": -994.23,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "VI 7204596257 BILL",
+   "spans": [
+    {
+     "start": 3,
+     "end": 13,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202602-061",
+   "person_id": "p-demo",
+   "date": "2026-02-15",
+   "amount": -3622.92,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AMAZON PAY 8182",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-059",
+   "person_id": "p-demo",
+   "date": "2026-02-16",
+   "amount": -1383.45,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "INDIGO AIRLINES 312",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-055",
+   "person_id": "p-demo",
+   "date": "2026-02-17",
+   "amount": -1786.71,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 5972",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-067",
+   "person_id": "p-demo",
+   "date": "2026-02-17",
+   "amount": -370.2,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 8054",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-071",
+   "person_id": "p-demo",
+   "date": "2026-02-17",
+   "amount": -2255.58,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AMAZON PAY 9554",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-063",
+   "person_id": "p-demo",
+   "date": "2026-02-23",
+   "amount": -200.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ARJUN/arjun@ybl/930903191",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 19,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202602-069",
+   "person_id": "p-demo",
+   "date": "2026-02-24",
+   "amount": -697.87,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 4376",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-060",
+   "person_id": "p-demo",
+   "date": "2026-02-26",
+   "amount": -324.55,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 9125",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202602-072",
+   "person_id": "p-demo",
+   "date": "2026-02-26",
+   "amount": -1959.39,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 2507",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-076",
+   "person_id": "p-demo",
+   "date": "2026-03-02",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD PRIYA/RENT MAR",
+   "spans": [
+    {
+     "start": 5,
+     "end": 19,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202603-075",
+   "person_id": "p-demo",
+   "date": "2026-03-03",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-090",
+   "person_id": "p-demo",
+   "date": "2026-03-03",
+   "amount": -3000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@okaxis/926660653",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 20,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202603-077",
+   "person_id": "p-demo",
+   "date": "2026-03-04",
+   "amount": -1701.03,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 7441",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-078",
+   "person_id": "p-demo",
+   "date": "2026-03-04",
+   "amount": -651.37,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "BOOKMYSHOW",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-082",
+   "person_id": "p-demo",
+   "date": "2026-03-04",
+   "amount": -617.98,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "NETFLIX",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-089",
+   "person_id": "p-demo",
+   "date": "2026-03-05",
+   "amount": -851.76,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "AIRTEL 7204596257 BILL",
+   "spans": [
+    {
+     "start": 7,
+     "end": 17,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202603-083",
+   "person_id": "p-demo",
+   "date": "2026-03-07",
+   "amount": -501.56,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "AIRTEL 7204596257 BILL",
+   "spans": [
+    {
+     "start": 7,
+     "end": 17,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202603-087",
+   "person_id": "p-demo",
+   "date": "2026-03-07",
+   "amount": -342.91,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "APOLLO PHARMACY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-098",
+   "person_id": "p-demo",
+   "date": "2026-03-07",
+   "amount": -5004.9,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "FLIPKART 4823",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-084",
+   "person_id": "p-demo",
+   "date": "2026-03-10",
+   "amount": -733.71,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 2159",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-097",
+   "person_id": "p-demo",
+   "date": "2026-03-12",
+   "amount": -451.61,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 6653",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-091",
+   "person_id": "p-demo",
+   "date": "2026-03-13",
+   "amount": -3000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/PRIYA/priya@ybl/857625925",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 19,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202603-093",
+   "person_id": "p-demo",
+   "date": "2026-03-14",
+   "amount": -395.12,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 7203",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-094",
+   "person_id": "p-demo",
+   "date": "2026-03-18",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/PRIYA/priya@oksbi/509298092",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202603-088",
+   "person_id": "p-demo",
+   "date": "2026-03-22",
+   "amount": -279.29,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 1085",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-092",
+   "person_id": "p-demo",
+   "date": "2026-03-22",
+   "amount": -301.66,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 8474",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-095",
+   "person_id": "p-demo",
+   "date": "2026-03-23",
+   "amount": -443.54,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 2550",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-081",
+   "person_id": "p-demo",
+   "date": "2026-03-24",
+   "amount": -639.22,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 3292",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-086",
+   "person_id": "p-demo",
+   "date": "2026-03-24",
+   "amount": -2712.65,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 4944",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-080",
+   "person_id": "p-demo",
+   "date": "2026-03-25",
+   "amount": -576.34,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 4903",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-079",
+   "person_id": "p-demo",
+   "date": "2026-03-28",
+   "amount": -378.95,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 1935",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-096",
+   "person_id": "p-demo",
+   "date": "2026-03-28",
+   "amount": -328.02,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 8614",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202603-085",
+   "person_id": "p-demo",
+   "date": "2026-03-29",
+   "amount": -1868.74,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 2481",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-110",
+   "person_id": "p-demo",
+   "date": "2026-04-01",
+   "amount": -791.57,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 7124",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-114",
+   "person_id": "p-demo",
+   "date": "2026-04-01",
+   "amount": -500.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@oksbi/111492496",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202604-116",
+   "person_id": "p-demo",
+   "date": "2026-04-01",
+   "amount": -1723.17,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "INDIGO AIRLINES 248",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-125",
+   "person_id": "p-demo",
+   "date": "2026-04-01",
+   "amount": -1551.26,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "ZEPTO ORDER 1508",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-126",
+   "person_id": "p-demo",
+   "date": "2026-04-01",
+   "amount": -1084.26,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "RELIANCE FRESH ORDER 6891",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-100",
+   "person_id": "p-demo",
+   "date": "2026-04-02",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD ARJUN/RENT APR",
+   "spans": [
+    {
+     "start": 5,
+     "end": 19,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202604-105",
+   "person_id": "p-demo",
+   "date": "2026-04-02",
+   "amount": -687.03,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 5858",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-099",
+   "person_id": "p-demo",
+   "date": "2026-04-03",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-109",
+   "person_id": "p-demo",
+   "date": "2026-04-03",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@ybl/796318174",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 17,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202604-121",
+   "person_id": "p-demo",
+   "date": "2026-04-03",
+   "amount": -660.66,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 4274",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-124",
+   "person_id": "p-demo",
+   "date": "2026-04-05",
+   "amount": -687.98,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "ZEPTO ORDER 5101",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-101",
+   "person_id": "p-demo",
+   "date": "2026-04-06",
+   "amount": -781.14,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BIGBASKET ORDER 3318",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-111",
+   "person_id": "p-demo",
+   "date": "2026-04-06",
+   "amount": -1500.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/PRIYA/priya@paytm/162455147",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202604-118",
+   "person_id": "p-demo",
+   "date": "2026-04-06",
+   "amount": -300.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/PRIYA/priya@oksbi/268254750",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202604-119",
+   "person_id": "p-demo",
+   "date": "2026-04-06",
+   "amount": -5000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ROHAN/rohan@okaxis/482553692",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202604-117",
+   "person_id": "p-demo",
+   "date": "2026-04-07",
+   "amount": -141.53,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "SPOTIFY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-127",
+   "person_id": "p-demo",
+   "date": "2026-04-11",
+   "amount": -1445.25,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "INDIGO AIRLINES 264",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-112",
+   "person_id": "p-demo",
+   "date": "2026-04-13",
+   "amount": -1958.89,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 5277",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-120",
+   "person_id": "p-demo",
+   "date": "2026-04-14",
+   "amount": -2550.53,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "UBER 660",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-106",
+   "person_id": "p-demo",
+   "date": "2026-04-16",
+   "amount": -806.4,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "NETFLIX",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-123",
+   "person_id": "p-demo",
+   "date": "2026-04-19",
+   "amount": -4035.0,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AMAZON PAY 6002",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-113",
+   "person_id": "p-demo",
+   "date": "2026-04-22",
+   "amount": -2400.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ARJUN/arjun@okhdfcbank/127780376",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 26,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202604-103",
+   "person_id": "p-demo",
+   "date": "2026-04-24",
+   "amount": -3598.84,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "IRCTC 623",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-107",
+   "person_id": "p-demo",
+   "date": "2026-04-25",
+   "amount": -300.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@okhdfcbank/425064445",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 26,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202604-104",
+   "person_id": "p-demo",
+   "date": "2026-04-27",
+   "amount": -261.54,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 9715",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-122",
+   "person_id": "p-demo",
+   "date": "2026-04-27",
+   "amount": -592.57,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 9858",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-102",
+   "person_id": "p-demo",
+   "date": "2026-04-28",
+   "amount": -1183.38,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "ZEPTO ORDER 1718",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-108",
+   "person_id": "p-demo",
+   "date": "2026-04-30",
+   "amount": -5000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@okicici/124083831",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 23,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202604-115",
+   "person_id": "p-demo",
+   "date": "2026-04-30",
+   "amount": -2115.64,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "RELIANCE FRESH ORDER 7867",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202604-128",
+   "person_id": "p-demo",
+   "date": "2026-04-30",
+   "amount": -3247.34,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "FLIPKART 6471",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-136",
+   "person_id": "p-demo",
+   "date": "2026-05-01",
+   "amount": -304.49,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "APOLLO PHARMACY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-142",
+   "person_id": "p-demo",
+   "date": "2026-05-01",
+   "amount": -1907.57,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "RELIANCE FRESH ORDER 7604",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-129",
+   "person_id": "p-demo",
+   "date": "2026-05-02",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-147",
+   "person_id": "p-demo",
+   "date": "2026-05-02",
+   "amount": -5000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@okaxis/536582542",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202605-130",
+   "person_id": "p-demo",
+   "date": "2026-05-04",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD KABIR/RENT MAY",
+   "spans": [
+    {
+     "start": 5,
+     "end": 19,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202605-150",
+   "person_id": "p-demo",
+   "date": "2026-05-05",
+   "amount": -773.42,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 1629",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-134",
+   "person_id": "p-demo",
+   "date": "2026-05-06",
+   "amount": -645.36,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 3566",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-149",
+   "person_id": "p-demo",
+   "date": "2026-05-07",
+   "amount": -23.6,
+   "category": "Fees",
+   "channel": "IMPS",
+   "narration": "PAN ZXSPB6008D KYC UPDT",
+   "spans": [
+    {
+     "start": 4,
+     "end": 14,
+     "label": "PAN"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202605-153",
+   "person_id": "p-demo",
+   "date": "2026-05-07",
+   "amount": -1329.25,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "APOLLO PHARMACY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-135",
+   "person_id": "p-demo",
+   "date": "2026-05-08",
+   "amount": -2538.37,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "UBER 982",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-138",
+   "person_id": "p-demo",
+   "date": "2026-05-08",
+   "amount": -2358.78,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "INDIGO AIRLINES 276",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-132",
+   "person_id": "p-demo",
+   "date": "2026-05-11",
+   "amount": -2115.88,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202605-141",
+   "person_id": "p-demo",
+   "date": "2026-05-11",
+   "amount": -544.56,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 1078",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-146",
+   "person_id": "p-demo",
+   "date": "2026-05-12",
+   "amount": -2447.23,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 4921",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-144",
+   "person_id": "p-demo",
+   "date": "2026-05-13",
+   "amount": -227.24,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "VI 7204596257 BILL",
+   "spans": [
+    {
+     "start": 3,
+     "end": 13,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202605-145",
+   "person_id": "p-demo",
+   "date": "2026-05-14",
+   "amount": -625.47,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 5130",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-151",
+   "person_id": "p-demo",
+   "date": "2026-05-14",
+   "amount": -353.25,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "BOOKMYSHOW",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-140",
+   "person_id": "p-demo",
+   "date": "2026-05-15",
+   "amount": -1861.29,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "ZEPTO ORDER 3134",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-131",
+   "person_id": "p-demo",
+   "date": "2026-05-16",
+   "amount": -571.03,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "INDIGO AIRLINES 263",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-133",
+   "person_id": "p-demo",
+   "date": "2026-05-16",
+   "amount": -626.7,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 4816",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-148",
+   "person_id": "p-demo",
+   "date": "2026-05-16",
+   "amount": -2477.4,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "REDBUS 607",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-137",
+   "person_id": "p-demo",
+   "date": "2026-05-20",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@paytm/814879221",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202605-139",
+   "person_id": "p-demo",
+   "date": "2026-05-24",
+   "amount": -1308.28,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202605-152",
+   "person_id": "p-demo",
+   "date": "2026-05-28",
+   "amount": -294.35,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 8083",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202605-143",
+   "person_id": "p-demo",
+   "date": "2026-05-29",
+   "amount": -472.96,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "HOTSTAR",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-165",
+   "person_id": "p-demo",
+   "date": "2026-06-01",
+   "amount": -207.69,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 1788",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-154",
+   "person_id": "p-demo",
+   "date": "2026-06-02",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-172",
+   "person_id": "p-demo",
+   "date": "2026-06-02",
+   "amount": -672.57,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 7768",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-173",
+   "person_id": "p-demo",
+   "date": "2026-06-02",
+   "amount": -1162.64,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "APOLLO PHARMACY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-155",
+   "person_id": "p-demo",
+   "date": "2026-06-04",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD ROHAN/RENT JUN",
+   "spans": [
+    {
+     "start": 5,
+     "end": 19,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202606-178",
+   "person_id": "p-demo",
+   "date": "2026-06-04",
+   "amount": -445.45,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202606-169",
+   "person_id": "p-demo",
+   "date": "2026-06-05",
+   "amount": -1724.77,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AJIO 9433",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-171",
+   "person_id": "p-demo",
+   "date": "2026-06-05",
+   "amount": -2400.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@okhdfcbank/214240657",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 26,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202606-168",
+   "person_id": "p-demo",
+   "date": "2026-06-07",
+   "amount": -500.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@okaxis/399901618",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202606-174",
+   "person_id": "p-demo",
+   "date": "2026-06-09",
+   "amount": -1656.23,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "ZEPTO ORDER 8329",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-170",
+   "person_id": "p-demo",
+   "date": "2026-06-12",
+   "amount": -800.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@ybl/728327877",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 17,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202606-179",
+   "person_id": "p-demo",
+   "date": "2026-06-13",
+   "amount": -617.68,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 7080",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-177",
+   "person_id": "p-demo",
+   "date": "2026-06-16",
+   "amount": -289.67,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 2527",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-162",
+   "person_id": "p-demo",
+   "date": "2026-06-17",
+   "amount": -3011.61,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AJIO 7894",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-159",
+   "person_id": "p-demo",
+   "date": "2026-06-19",
+   "amount": -434.81,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 9811",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-166",
+   "person_id": "p-demo",
+   "date": "2026-06-20",
+   "amount": -1941.66,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202606-175",
+   "person_id": "p-demo",
+   "date": "2026-06-20",
+   "amount": -808.17,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "HOTSTAR",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-176",
+   "person_id": "p-demo",
+   "date": "2026-06-20",
+   "amount": -2984.44,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "OLA 374",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-180",
+   "person_id": "p-demo",
+   "date": "2026-06-23",
+   "amount": -2526.56,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BIGBASKET ORDER 3166",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-182",
+   "person_id": "p-demo",
+   "date": "2026-06-23",
+   "amount": -1788.02,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 6460",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-167",
+   "person_id": "p-demo",
+   "date": "2026-06-24",
+   "amount": -453.01,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 2468",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-156",
+   "person_id": "p-demo",
+   "date": "2026-06-25",
+   "amount": -236.38,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "JIO 7204596257 BILL",
+   "spans": [
+    {
+     "start": 4,
+     "end": 14,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202606-160",
+   "person_id": "p-demo",
+   "date": "2026-06-25",
+   "amount": -1149.66,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AJIO 4857",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-181",
+   "person_id": "p-demo",
+   "date": "2026-06-26",
+   "amount": -1728.19,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "IRCTC 624",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-157",
+   "person_id": "p-demo",
+   "date": "2026-06-27",
+   "amount": -5000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@okaxis/966954618",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 20,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202606-161",
+   "person_id": "p-demo",
+   "date": "2026-06-27",
+   "amount": -213.16,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 7325",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-164",
+   "person_id": "p-demo",
+   "date": "2026-06-27",
+   "amount": -230.06,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 8241",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-163",
+   "person_id": "p-demo",
+   "date": "2026-06-29",
+   "amount": -4369.04,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "MYNTRA 8114",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202606-158",
+   "person_id": "p-demo",
+   "date": "2026-06-30",
+   "amount": -284.52,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "VI 7204596257 BILL",
+   "spans": [
+    {
+     "start": 3,
+     "end": 13,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202607-183",
+   "person_id": "p-demo",
+   "date": "2026-07-01",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-187",
+   "person_id": "p-demo",
+   "date": "2026-07-02",
+   "amount": -1140.56,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "INDIGO AIRLINES 974",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-189",
+   "person_id": "p-demo",
+   "date": "2026-07-03",
+   "amount": -223.98,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "SPOTIFY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-184",
+   "person_id": "p-demo",
+   "date": "2026-07-05",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD NEHA/RENT JUL",
+   "spans": [
+    {
+     "start": 5,
+     "end": 18,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202607-205",
+   "person_id": "p-demo",
+   "date": "2026-07-07",
+   "amount": -1676.65,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "UBER 182",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-190",
+   "person_id": "p-demo",
+   "date": "2026-07-08",
+   "amount": -464.75,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 5560",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-198",
+   "person_id": "p-demo",
+   "date": "2026-07-08",
+   "amount": -2400.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@okhdfcbank/993296532",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 24,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202607-200",
+   "person_id": "p-demo",
+   "date": "2026-07-09",
+   "amount": -600.3,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 2846",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-199",
+   "person_id": "p-demo",
+   "date": "2026-07-10",
+   "amount": -432.32,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 6690",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-191",
+   "person_id": "p-demo",
+   "date": "2026-07-11",
+   "amount": -1819.14,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "MEDPLUS",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-192",
+   "person_id": "p-demo",
+   "date": "2026-07-12",
+   "amount": -781.98,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "SPOTIFY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-194",
+   "person_id": "p-demo",
+   "date": "2026-07-12",
+   "amount": -455.26,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 5207",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-197",
+   "person_id": "p-demo",
+   "date": "2026-07-12",
+   "amount": -23.6,
+   "category": "Fees",
+   "channel": "IMPS",
+   "narration": "PAN ZXSPB6008D KYC UPDT",
+   "spans": [
+    {
+     "start": 4,
+     "end": 14,
+     "label": "PAN"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202607-203",
+   "person_id": "p-demo",
+   "date": "2026-07-12",
+   "amount": -1634.09,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "RELIANCE FRESH ORDER 9834",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-208",
+   "person_id": "p-demo",
+   "date": "2026-07-13",
+   "amount": -621.76,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "APOLLO PHARMACY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-196",
+   "person_id": "p-demo",
+   "date": "2026-07-14",
+   "amount": -434.51,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 6598",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-186",
+   "person_id": "p-demo",
+   "date": "2026-07-18",
+   "amount": -754.05,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "ZEPTO ORDER 5929",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-185",
+   "person_id": "p-demo",
+   "date": "2026-07-19",
+   "amount": -1161.3,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 8477",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-195",
+   "person_id": "p-demo",
+   "date": "2026-07-19",
+   "amount": -1178.85,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "ZEPTO ORDER 2184",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-202",
+   "person_id": "p-demo",
+   "date": "2026-07-20",
+   "amount": -1713.32,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "MEDPLUS",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-204",
+   "person_id": "p-demo",
+   "date": "2026-07-20",
+   "amount": -329.8,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 8618",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-201",
+   "person_id": "p-demo",
+   "date": "2026-07-22",
+   "amount": -1076.63,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 5953",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-207",
+   "person_id": "p-demo",
+   "date": "2026-07-22",
+   "amount": -415.11,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 8340",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-193",
+   "person_id": "p-demo",
+   "date": "2026-07-24",
+   "amount": -568.34,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "APOLLO PHARMACY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-188",
+   "person_id": "p-demo",
+   "date": "2026-07-26",
+   "amount": -606.52,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 9443",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-209",
+   "person_id": "p-demo",
+   "date": "2026-07-27",
+   "amount": -1450.0,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "FLIPKART 3360",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-206",
+   "person_id": "p-demo",
+   "date": "2026-07-28",
+   "amount": -679.31,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 9997",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202607-210",
+   "person_id": "p-demo",
+   "date": "2026-07-28",
+   "amount": -376.89,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 1358",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-216",
+   "person_id": "p-demo",
+   "date": "2026-08-01",
+   "amount": -747.54,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 3710",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-218",
+   "person_id": "p-demo",
+   "date": "2026-08-01",
+   "amount": -6357.17,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AMAZON PAY 7009",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-225",
+   "person_id": "p-demo",
+   "date": "2026-08-02",
+   "amount": -1500.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@ybl/475801873",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 19,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202608-211",
+   "person_id": "p-demo",
+   "date": "2026-08-03",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-212",
+   "person_id": "p-demo",
+   "date": "2026-08-03",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD KABIR/RENT AUG",
+   "spans": [
+    {
+     "start": 5,
+     "end": 19,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202608-215",
+   "person_id": "p-demo",
+   "date": "2026-08-05",
+   "amount": -341.97,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 8005",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-221",
+   "person_id": "p-demo",
+   "date": "2026-08-06",
+   "amount": -673.48,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202608-217",
+   "person_id": "p-demo",
+   "date": "2026-08-07",
+   "amount": -737.07,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 7780",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-223",
+   "person_id": "p-demo",
+   "date": "2026-08-09",
+   "amount": -4413.45,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AJIO 2870",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-228",
+   "person_id": "p-demo",
+   "date": "2026-08-09",
+   "amount": -2183.14,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "RELIANCE FRESH ORDER 3748",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-222",
+   "person_id": "p-demo",
+   "date": "2026-08-12",
+   "amount": -1181.7,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "OLA 543",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-226",
+   "person_id": "p-demo",
+   "date": "2026-08-12",
+   "amount": -558.87,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "VI 7204596257 BILL",
+   "spans": [
+    {
+     "start": 3,
+     "end": 13,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202608-231",
+   "person_id": "p-demo",
+   "date": "2026-08-13",
+   "amount": -425.37,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "HOTSTAR",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-227",
+   "person_id": "p-demo",
+   "date": "2026-08-16",
+   "amount": -2047.24,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 2406",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-224",
+   "person_id": "p-demo",
+   "date": "2026-08-17",
+   "amount": -436.54,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 2861",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-213",
+   "person_id": "p-demo",
+   "date": "2026-08-18",
+   "amount": -2400.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/PRIYA/priya@ybl/874437995",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 19,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202608-219",
+   "person_id": "p-demo",
+   "date": "2026-08-18",
+   "amount": -3000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/KABIR/kabir@okaxis/533393297",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202608-220",
+   "person_id": "p-demo",
+   "date": "2026-08-22",
+   "amount": -1648.32,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "DMART ORDER 2452",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-214",
+   "person_id": "p-demo",
+   "date": "2026-08-25",
+   "amount": -684.53,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "BOOKMYSHOW",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-230",
+   "person_id": "p-demo",
+   "date": "2026-08-25",
+   "amount": -5992.46,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "FLIPKART 1478",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202608-229",
+   "person_id": "p-demo",
+   "date": "2026-08-30",
+   "amount": -353.64,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 8604",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-233",
+   "person_id": "p-demo",
+   "date": "2026-09-01",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD KABIR/RENT SEP",
+   "spans": [
+    {
+     "start": 5,
+     "end": 19,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-254",
+   "person_id": "p-demo",
+   "date": "2026-09-02",
+   "amount": -1431.21,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-232",
+   "person_id": "p-demo",
+   "date": "2026-09-03",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-239",
+   "person_id": "p-demo",
+   "date": "2026-09-06",
+   "amount": -581.9,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "BOOKMYSHOW",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-255",
+   "person_id": "p-demo",
+   "date": "2026-09-07",
+   "amount": -3491.54,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AJIO 8527",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-244",
+   "person_id": "p-demo",
+   "date": "2026-09-09",
+   "amount": -1500.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/PRIYA/priya@okicici/374299152",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 23,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-248",
+   "person_id": "p-demo",
+   "date": "2026-09-11",
+   "amount": -271.06,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "RELIANCE FRESH ORDER 1362",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-237",
+   "person_id": "p-demo",
+   "date": "2026-09-13",
+   "amount": -642.48,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 1463",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-234",
+   "person_id": "p-demo",
+   "date": "2026-09-14",
+   "amount": -5000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ARJUN/arjun@paytm/325381351",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-240",
+   "person_id": "p-demo",
+   "date": "2026-09-16",
+   "amount": -404.63,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "HOTSTAR",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-245",
+   "person_id": "p-demo",
+   "date": "2026-09-16",
+   "amount": -1269.55,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-252",
+   "person_id": "p-demo",
+   "date": "2026-09-16",
+   "amount": -1082.94,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "ZEPTO ORDER 7725",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-253",
+   "person_id": "p-demo",
+   "date": "2026-09-16",
+   "amount": -406.17,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "VI 7204596257 BILL",
+   "spans": [
+    {
+     "start": 3,
+     "end": 13,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-257",
+   "person_id": "p-demo",
+   "date": "2026-09-17",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@oksbi/897455648",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 19,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-256",
+   "person_id": "p-demo",
+   "date": "2026-09-18",
+   "amount": -5000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ROHAN/rohan@okicici/532763135",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 23,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-236",
+   "person_id": "p-demo",
+   "date": "2026-09-19",
+   "amount": -1204.54,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "ZEPTO ORDER 6798",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-238",
+   "person_id": "p-demo",
+   "date": "2026-09-20",
+   "amount": -1077.38,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-250",
+   "person_id": "p-demo",
+   "date": "2026-09-20",
+   "amount": -5000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ARJUN/arjun@okicici/759745659",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 23,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-235",
+   "person_id": "p-demo",
+   "date": "2026-09-24",
+   "amount": -2030.76,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-241",
+   "person_id": "p-demo",
+   "date": "2026-09-24",
+   "amount": -500.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ARJUN/arjun@okaxis/537476742",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-249",
+   "person_id": "p-demo",
+   "date": "2026-09-25",
+   "amount": -2251.29,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "ZEPTO ORDER 2481",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-251",
+   "person_id": "p-demo",
+   "date": "2026-09-27",
+   "amount": -493.9,
+   "category": "Utilities",
+   "channel": "UPI",
+   "narration": "AIRTEL 7204596257 BILL",
+   "spans": [
+    {
+     "start": 7,
+     "end": 17,
+     "label": "PHONE"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-246",
+   "person_id": "p-demo",
+   "date": "2026-09-28",
+   "amount": -592.08,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "NETFLIX",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-242",
+   "person_id": "p-demo",
+   "date": "2026-09-29",
+   "amount": -1500.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/PRIYA/priya@oksbi/319995165",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202609-243",
+   "person_id": "p-demo",
+   "date": "2026-09-29",
+   "amount": -562.49,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 2190",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202609-247",
+   "person_id": "p-demo",
+   "date": "2026-09-30",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ARJUN/arjun@oksbi/331003875",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202610-259",
+   "person_id": "p-demo",
+   "date": "2026-10-01",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD ARJUN/RENT OCT",
+   "spans": [
+    {
+     "start": 5,
+     "end": 19,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202610-258",
+   "person_id": "p-demo",
+   "date": "2026-10-02",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-269",
+   "person_id": "p-demo",
+   "date": "2026-10-03",
+   "amount": -3000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/PRIYA/priya@ybl/851872185",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 19,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202610-274",
+   "person_id": "p-demo",
+   "date": "2026-10-03",
+   "amount": -593.9,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 7246",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-261",
+   "person_id": "p-demo",
+   "date": "2026-10-04",
+   "amount": -5000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ROHAN/rohan@paytm/318365829",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202610-266",
+   "person_id": "p-demo",
+   "date": "2026-10-05",
+   "amount": -1926.77,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 6104",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-270",
+   "person_id": "p-demo",
+   "date": "2026-10-06",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@okhdfcbank/747288585",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 24,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202610-276",
+   "person_id": "p-demo",
+   "date": "2026-10-09",
+   "amount": -329.49,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "BOOKMYSHOW",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-271",
+   "person_id": "p-demo",
+   "date": "2026-10-14",
+   "amount": -557.76,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 2062",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-267",
+   "person_id": "p-demo",
+   "date": "2026-10-16",
+   "amount": -2400.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ROHAN/rohan@okaxis/301106040",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202610-264",
+   "person_id": "p-demo",
+   "date": "2026-10-17",
+   "amount": -181.63,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "NETFLIX",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-265",
+   "person_id": "p-demo",
+   "date": "2026-10-19",
+   "amount": -203.85,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 9358",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-263",
+   "person_id": "p-demo",
+   "date": "2026-10-20",
+   "amount": -2676.71,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "MYNTRA 4138",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-275",
+   "person_id": "p-demo",
+   "date": "2026-10-21",
+   "amount": -238.46,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "HOTSTAR",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-273",
+   "person_id": "p-demo",
+   "date": "2026-10-24",
+   "amount": -892.66,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "SPOTIFY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-272",
+   "person_id": "p-demo",
+   "date": "2026-10-26",
+   "amount": -1289.11,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "UBER 875",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-260",
+   "person_id": "p-demo",
+   "date": "2026-10-28",
+   "amount": -449.2,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 8502",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202610-262",
+   "person_id": "p-demo",
+   "date": "2026-10-28",
+   "amount": -2400.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@paytm/429912466",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 19,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202610-268",
+   "person_id": "p-demo",
+   "date": "2026-10-28",
+   "amount": -3000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ARJUN/arjun@paytm/474545073",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 21,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202610-277",
+   "person_id": "p-demo",
+   "date": "2026-10-29",
+   "amount": -500.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@okhdfcbank/196699448",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 24,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202611-279",
+   "person_id": "p-demo",
+   "date": "2026-11-02",
+   "amount": -23500.0,
+   "category": "Rent",
+   "channel": "NEFT",
+   "narration": "NEFT/LANDLORD NEHA/RENT NOV",
+   "spans": [
+    {
+     "start": 5,
+     "end": 18,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202611-278",
+   "person_id": "p-demo",
+   "date": "2026-11-03",
+   "amount": 78500.0,
+   "category": "Income",
+   "channel": "NEFT",
+   "narration": "NEFT KESTREL LABS PVT LTD SALARY",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-302",
+   "person_id": "p-demo",
+   "date": "2026-11-03",
+   "amount": -1211.92,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "RELIANCE FRESH ORDER 2702",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-282",
+   "person_id": "p-demo",
+   "date": "2026-11-05",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/NEHA/neha@ybl/914069503",
+   "spans": [
+    {
+     "start": 4,
+     "end": 8,
+     "label": "PERSON"
+    },
+    {
+     "start": 9,
+     "end": 17,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202611-304",
+   "person_id": "p-demo",
+   "date": "2026-11-06",
+   "amount": -1102.13,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "RELIANCE FRESH ORDER 8492",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-280",
+   "person_id": "p-demo",
+   "date": "2026-11-07",
+   "amount": -5000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/PRIYA/priya@ybl/358309751",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 19,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202611-303",
+   "person_id": "p-demo",
+   "date": "2026-11-07",
+   "amount": -1000.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ROHAN/rohan@okicici/692506466",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 23,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202611-289",
+   "person_id": "p-demo",
+   "date": "2026-11-08",
+   "amount": -1891.98,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "OLA 161",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-290",
+   "person_id": "p-demo",
+   "date": "2026-11-09",
+   "amount": -5764.11,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AJIO 2837",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-299",
+   "person_id": "p-demo",
+   "date": "2026-11-09",
+   "amount": -3463.35,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "OLA 716",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-283",
+   "person_id": "p-demo",
+   "date": "2026-11-12",
+   "amount": -1115.36,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BIGBASKET ORDER 6771",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-291",
+   "person_id": "p-demo",
+   "date": "2026-11-12",
+   "amount": -2414.74,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 9939",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-293",
+   "person_id": "p-demo",
+   "date": "2026-11-12",
+   "amount": -1692.27,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "MYNTRA 4557",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-297",
+   "person_id": "p-demo",
+   "date": "2026-11-12",
+   "amount": -240.83,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 1635",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-287",
+   "person_id": "p-demo",
+   "date": "2026-11-14",
+   "amount": -696.0,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 6951",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-285",
+   "person_id": "p-demo",
+   "date": "2026-11-15",
+   "amount": -361.93,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "BOOKMYSHOW",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-281",
+   "person_id": "p-demo",
+   "date": "2026-11-18",
+   "amount": -6457.77,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "AMAZON PAY 3696",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-288",
+   "person_id": "p-demo",
+   "date": "2026-11-21",
+   "amount": -374.43,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 7174",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-292",
+   "person_id": "p-demo",
+   "date": "2026-11-22",
+   "amount": -459.03,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 1409",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-284",
+   "person_id": "p-demo",
+   "date": "2026-11-23",
+   "amount": -1113.11,
+   "category": "Health",
+   "channel": "UPI",
+   "narration": "DR MEERA CLINIC",
+   "spans": [
+    {
+     "start": 3,
+     "end": 8,
+     "label": "PERSON"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202611-296",
+   "person_id": "p-demo",
+   "date": "2026-11-23",
+   "amount": -1500.0,
+   "category": "Transfers",
+   "channel": "UPI",
+   "narration": "UPI/ARJUN/arjun@okaxis/992473721",
+   "spans": [
+    {
+     "start": 4,
+     "end": 9,
+     "label": "PERSON"
+    },
+    {
+     "start": 10,
+     "end": 22,
+     "label": "UPI_ID"
+    }
+   ]
+  },
+  {
+   "id": "p-demo-202611-300",
+   "person_id": "p-demo",
+   "date": "2026-11-23",
+   "amount": -637.52,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "SWIGGY ORDER 1711",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-294",
+   "person_id": "p-demo",
+   "date": "2026-11-24",
+   "amount": -1881.58,
+   "category": "Shopping",
+   "channel": "UPI",
+   "narration": "FLIPKART 3686",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-301",
+   "person_id": "p-demo",
+   "date": "2026-11-25",
+   "amount": -210.64,
+   "category": "Travel",
+   "channel": "UPI",
+   "narration": "REDBUS 129",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-286",
+   "person_id": "p-demo",
+   "date": "2026-11-27",
+   "amount": -499.56,
+   "category": "Food delivery",
+   "channel": "UPI",
+   "narration": "ZOMATO ORDER 9435",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-295",
+   "person_id": "p-demo",
+   "date": "2026-11-28",
+   "amount": -1037.39,
+   "category": "Groceries",
+   "channel": "UPI",
+   "narration": "BLINKIT ORDER 2289",
+   "spans": []
+  },
+  {
+   "id": "p-demo-202611-298",
+   "person_id": "p-demo",
+   "date": "2026-11-30",
+   "amount": -553.32,
+   "category": "Entertainment",
+   "channel": "UPI",
+   "narration": "SPOTIFY",
+   "spans": []
+  }
+ ]
+}
