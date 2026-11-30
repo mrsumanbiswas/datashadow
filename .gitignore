@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.log
+.env
+.env.*
+
+# Generated data and models (regenerate with the scripts in data/)
+data/out/
+data/.venv/
+__pycache__/
+*.onnx
+*.pt
+
+server/bin/

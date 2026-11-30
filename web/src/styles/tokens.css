@@ -1,0 +1,51 @@
+/* Design tokens, mirrored from the Figma variables (Color / Space / Radius). */
+:root {
+  --ds-bg-paper: #e8ecef;
+  --ds-bg-surface: #f6f8f9;
+  --ds-bg-sunken: #d9dfe4;
+  --ds-ink: #0b1015;
+  --ds-ink-muted: #44505b;
+  --ds-ink-faint: #76828d;
+  --ds-on-dark: #e8ecef;
+  --ds-line: #c5cdd4;
+  --ds-line-strong: #0b1015;
+
+  --ds-local: #0f7b5f;
+  --ds-local-bg: #d3ebe3;
+  --ds-derived: #a16207;
+  --ds-derived-bg: #f3e7bf;
+  --ds-hybrid: #2740d1;
+  --ds-hybrid-bg: #dce1f8;
+  --ds-leak: #e0312b;
+  --ds-leak-bg: #f9d9d6;
+
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 24px;
+  --ds-space-6: 32px;
+  --ds-space-7: 48px;
+  --ds-space-8: 64px;
+
+  --ds-radius-sm: 2px;
+  --ds-radius-md: 6px;
+  --ds-radius-lg: 12px;
+  --ds-radius-full: 999px;
+
+  --ds-font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --ds-font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --ds-font-mono: 'Chivo Mono Variable', ui-monospace, monospace;
+}
+
+/* Type styles, mirrored from the Figma text styles. */
+.t-display-xl { font: 600 64px/64px var(--ds-font-display); letter-spacing: -0.03em; }
+.t-display-l { font: 600 44px/48px var(--ds-font-display); letter-spacing: -0.025em; }
+.t-display-m { font: 600 30px/36px var(--ds-font-display); letter-spacing: -0.02em; }
+.t-heading { font: 600 17px/24px var(--ds-font-ui); }
+.t-body { font: 400 14px/22px var(--ds-font-ui); }
+.t-body-sm { font: 400 12px/18px var(--ds-font-ui); }
+.t-label { font: 700 11px/14px var(--ds-font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+.t-mono { font: 400 13px/20px var(--ds-font-mono); }
+.t-mono-sm { font: 400 11px/16px var(--ds-font-mono); }
+.t-mono-strong { font: 600 13px/20px var(--ds-font-mono); }
