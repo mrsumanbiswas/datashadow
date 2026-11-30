@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import unittest
@@ -35,6 +36,12 @@ class GenerateTests(unittest.TestCase):
                 self.assertTrue(text)
                 checked += 1
         self.assertGreater(checked, 100)
+
+    def test_committed_demo_file_is_not_stale(self):
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "web", "public", "demo", "suman.json")
+        with open(path) as f:
+            on_disk = json.load(f)
+        self.assertEqual(on_disk, json.loads(json.dumps(generate.build_demo(26, 12))))
 
     def test_demo_contacts_are_first_names_only(self):
         d = generate.build_demo(26, 12)
