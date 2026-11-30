@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -69,13 +70,17 @@ func TestSummaryAndReport(t *testing.T) {
 	}
 }
 
-func TestDebugStreamRecordsRawBody(t *testing.T) {
-	rec := NewRecorder()
-	srv := httptest.NewServer(cors("*", newMux(rec)))
-	defer srv.Close()
+const sessionA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+const sessionB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 
-	body := `{"transactions":[{"id":"x","date":"2026-11-02","amount":-100,"category":"Rent","narration":"UPI/ARJUN/arjun@okaxis/1"}]}`
-	resp, err := http.Post(srv.URL+"/v1/naive/insights", "application/json", strings.NewReader(body))
+func postJSON(t *testing.T, url, session, body string) {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodPost, url, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	if session != "" {
+		req.Header.Set("X-Session", session)
+	}
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,20 +88,25 @@ func TestDebugStreamRecordsRawBody(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d", resp.StatusCode)
 	}
+}
 
-	entries := rec.Entries()
+func TestDebugStreamRecordsRawBody(t *testing.T) {
+	rec := NewRecorder()
+	srv := httptest.NewServer(cors("*", newMux(rec)))
+	defer srv.Close()
+
+	body := `{"transactions":[{"id":"x","date":"2026-11-02","amount":-100,"category":"Rent","narration":"UPI/ARJUN/arjun@okaxis/1"}]}`
+	postJSON(t, srv.URL+"/v1/naive/insights", sessionA, body)
+
+	entries := rec.Entries(sessionA)
 	if len(entries) != 1 || entries[0].Path != "/v1/naive/insights" || entries[0].Bytes != len(body) {
 		t.Fatalf("entries = %+v", entries)
-	}
-	var got map[string]any
-	if err := json.Unmarshal(entries[0].Body, &got); err != nil {
-		t.Fatal(err)
 	}
 	if !strings.Contains(string(entries[0].Body), "arjun@okaxis") {
 		t.Fatal("debug entry should hold the raw body exactly as received")
 	}
 
-	list, err := http.Get(srv.URL + "/v1/debug/entries")
+	list, err := http.Get(srv.URL + "/v1/debug/entries?session=" + sessionA)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,6 +114,74 @@ func TestDebugStreamRecordsRawBody(t *testing.T) {
 	var out []Entry
 	if err := json.NewDecoder(list.Body).Decode(&out); err != nil || len(out) != 1 {
 		t.Fatalf("entries endpoint: %v %+v", err, out)
+	}
+}
+
+func TestSessionsAreIsolated(t *testing.T) {
+	rec := NewRecorder()
+	srv := httptest.NewServer(cors("*", newMux(rec)))
+	defer srv.Close()
+
+	postJSON(t, srv.URL+"/v1/naive/summary", sessionA, `{"transactions":[{"narration":"SECRET OF A"}]}`)
+	postJSON(t, srv.URL+"/v1/naive/summary", sessionB, `{"transactions":[{"narration":"SECRET OF B"}]}`)
+
+	for session, want := range map[string]string{sessionA: "SECRET OF A", sessionB: "SECRET OF B"} {
+		resp, err := http.Get(srv.URL + "/v1/debug/entries?session=" + session)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []Entry
+		err = json.NewDecoder(resp.Body).Decode(&got)
+		resp.Body.Close()
+		if err != nil || len(got) != 1 {
+			t.Fatalf("%s: %v %+v", session, err, got)
+		}
+		other := "SECRET OF B"
+		if want == other {
+			other = "SECRET OF A"
+		}
+		if !strings.Contains(string(got[0].Body), want) || strings.Contains(string(got[0].Body), other) {
+			t.Fatalf("%s saw the wrong entry: %s", session, got[0].Body)
+		}
+	}
+}
+
+func TestDebugEndpointsNeedAValidSession(t *testing.T) {
+	srv := httptest.NewServer(newMux(NewRecorder()))
+	defer srv.Close()
+	for _, path := range []string{"/v1/debug/entries", "/v1/debug/entries?session=short", "/v1/debug/stream", "/v1/debug/stream?session=bad%20id"} {
+		resp, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Fatalf("%s: status = %d, want 400", path, resp.StatusCode)
+		}
+	}
+}
+
+func TestRequestsWithoutASessionAreNotRecorded(t *testing.T) {
+	rec := NewRecorder()
+	srv := httptest.NewServer(newMux(rec))
+	defer srv.Close()
+	postJSON(t, srv.URL+"/v1/naive/summary", "", `{"transactions":[]}`)
+	postJSON(t, srv.URL+"/v1/naive/summary", "not-a-valid-session!", `{"transactions":[]}`)
+	if len(rec.bySess) != 0 {
+		t.Fatalf("recorded %d sessions, want 0", len(rec.bySess))
+	}
+}
+
+func TestOldestSessionIsEvicted(t *testing.T) {
+	rec := NewRecorder()
+	for i := 0; i < maxSessions+5; i++ {
+		rec.add(fmt.Sprintf("session-%016d", i), Entry{Path: "/x"})
+	}
+	if len(rec.bySess) != maxSessions {
+		t.Fatalf("sessions = %d, want %d", len(rec.bySess), maxSessions)
+	}
+	if len(rec.Entries("session-0000000000000000")) != 0 {
+		t.Fatal("oldest session should have been evicted")
 	}
 }
 

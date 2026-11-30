@@ -8,6 +8,13 @@ export const API_BASE: string = import.meta.env.VITE_API_BASE ?? 'http://localho
 
 let nextOutboundId = 1;
 
+/** Random per page load. It is the only key to this tab's server-received view. */
+function newSessionId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+export const SESSION_ID = newSessionId();
+
 export async function loadVault(): Promise<void> {
   const res = await fetch('/demo/suman.json');
   const vault = (await res.json()) as DemoVault;
@@ -30,7 +37,7 @@ export async function runOperation(op: OperationId, query = ''): Promise<unknown
   };
   try {
     const res = await fetch(API_BASE + spec.naivePath, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session': SESSION_ID }, body,
     });
     if (!res.ok) throw new Error(`server answered ${res.status}`);
     const result: unknown = await res.json();
@@ -57,14 +64,14 @@ export function connectDebugStream(): () => void {
   const add = (e: ServerEntry) =>
     setState((s) => ({ serverEntries: [...s.serverEntries.filter((x) => x.id !== e.id), e].slice(-20) }));
 
-  fetch(API_BASE + '/v1/debug/entries')
+  fetch(`${API_BASE}/v1/debug/entries?session=${SESSION_ID}`)
     .then((r) => r.json())
     .then((list: ServerEntry[]) => {
       if (!cancelled) setState({ serverEntries: list.slice(-20), serverUp: true });
     })
     .catch(() => setState({ serverUp: false }));
 
-  es = new EventSource(API_BASE + '/v1/debug/stream');
+  es = new EventSource(`${API_BASE}/v1/debug/stream?session=${SESSION_ID}`);
   es.onmessage = (ev) => add(JSON.parse(ev.data) as ServerEntry);
   return () => {
     cancelled = true;
