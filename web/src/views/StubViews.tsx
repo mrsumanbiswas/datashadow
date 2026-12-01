@@ -42,10 +42,15 @@ export function ImportView() {
 export function ShareView() {
   const share = useStore((s) => s.results.share) as ShareResult | undefined;
   const busy = useStore((s) => s.busy.share);
+  const mode = useStore((s) => s.mode);
   return (
     <Soon label="Share · accountant report" title="Share with your accountant">
       <Card>
-        <p className="t-body muted">Naive baseline: the whole profile and every transaction go to the server to build the report.</p>
+        <p className="t-body muted">
+          {mode === 'protected'
+            ? 'Sharing needs the server to deliver the report, and an exact name or PAN needs your explicit consent. That consent flow is next; until then protected mode will not send a report.'
+            : 'Naive baseline: the whole profile and every transaction go to the server to build the report.'}
+        </p>
         <div className="view__actions">
           <Button variant="primary" disabled={busy} onClick={() => void runOperation('share')}>Build report</Button>
           <Button onClick={() => setState({ view: 'inspector' })}>See what was sent</Button>

@@ -1,11 +1,18 @@
+import { BudgetExceeded, BudgetTracker } from '@shared/budget.ts';
 import { scanPayload, sensitiveValuesOf } from '@shared/leak.ts';
+import { decide, LEVELS, type PolicyOutcome } from '@shared/policy.ts';
 import { OPERATIONS, type OperationId } from '@shared/registry.ts';
-import type { DemoVault } from '@shared/types.ts';
+import { cryptoRng } from '@shared/transform.ts';
+import type { DemoVault, PolicyMode } from '@shared/types.ts';
+import { computeInsightsLocal, exportCsvLocal, searchLocal, summaryLocal } from '../ops/local.ts';
 import { naiveBody } from '../ops/naive.ts';
+import { buildBenchmark, buildSummary, finishSummary, latestMonthOf, type BenchmarkRequest } from '../ops/protected.ts';
+import type { BenchmarkResult } from '../ops/results.ts';
 import { getState, setState, type OutboundRecord, type ServerEntry } from './store.ts';
 
 export const API_BASE: string = import.meta.env.VITE_API_BASE ?? 'http://localhost:8080';
 
+const BUDGET_LIMIT = 20;
 let nextOutboundId = 1;
 
 /** Random per page load. It is the only key to this tab's server-received view. */
@@ -15,47 +22,215 @@ function newSessionId(): string {
 }
 export const SESSION_ID = newSessionId();
 
+// Noised releases are remembered, so asking again returns the same values for free.
+const budget = new BudgetTracker<BenchmarkRequest>(BUDGET_LIMIT);
+const benchmarkCache = new Map<string, BenchmarkResult>();
+
 export async function loadVault(): Promise<void> {
   const res = await fetch('/demo/suman.json');
   const vault = (await res.json()) as DemoVault;
   setState({ vault, sensitive: sensitiveValuesOf(vault) });
 }
 
-/** Runs an operation on the naive path: raw data to the server, result from the server. */
-export async function runOperation(op: OperationId, query = ''): Promise<unknown> {
-  const { vault, sensitive, mode } = getState();
-  if (!vault) return undefined;
-  const spec = OPERATIONS[op];
-  setState((s) => ({ busy: { ...s.busy, [op]: true }, errors: { ...s.errors, [op]: undefined } }));
+export function setMode(mode: PolicyMode): void {
+  setState({ mode, results: {}, errors: {}, queue: [] });
+}
 
+function addRecord(r: Omit<OutboundRecord, 'id' | 'at'>): OutboundRecord {
+  const rec: OutboundRecord = { ...r, id: nextOutboundId++, at: Date.now() };
+  setState((s) => ({ outbound: [...s.outbound, rec] }));
+  return rec;
+}
+
+const setBusy = (op: OperationId, v: boolean) => setState((s) => ({ busy: { ...s.busy, [op]: v } }));
+const setError = (op: OperationId, msg: string | undefined) => setState((s) => ({ errors: { ...s.errors, [op]: msg } }));
+const setResult = (op: OperationId, v: unknown) => setState((s) => ({ results: { ...s.results, [op]: v } }));
+
+async function post(path: string, body: string): Promise<{ status: number; json: unknown }> {
+  const res = await fetch(API_BASE + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session': SESSION_ID }, body,
+  });
+  let json: unknown = null;
+  try {
+    json = await res.json();
+  } catch {
+    /* an empty or non-JSON body */
+  }
+  return { status: res.status, json };
+}
+
+const bytesOf = (s: string) => new TextEncoder().encode(s).length;
+
+/** Runs an operation under the current mode. */
+export async function runOperation(op: OperationId, query = ''): Promise<unknown> {
+  if (!getState().vault) return undefined;
+  setBusy(op, true);
+  setError(op, undefined);
+  try {
+    return getState().mode === 'naive' ? await runNaive(op, query) : await runProtected(op, query);
+  } finally {
+    setBusy(op, false);
+  }
+}
+
+// ------------------------------------------------------------------- naive
+
+/** The baseline: raw data to the server, result from the server. Kept to measure against. */
+async function runNaive(op: OperationId, query: string): Promise<unknown> {
+  const { vault, sensitive } = getState();
+  const spec = OPERATIONS[op];
   const t0 = performance.now();
-  const body = JSON.stringify(naiveBody(op, vault, query));
+  const body = JSON.stringify(naiveBody(op, vault!, query));
   const prepMs = performance.now() - t0;
-  const record: OutboundRecord = {
-    id: nextOutboundId++, op, mode, path: spec.naivePath, bytes: new TextEncoder().encode(body).length,
-    at: Date.now(), prepMs, ok: false, body, leak: scanPayload(body, sensitive),
+  const base = {
+    op, mode: 'naive' as const, path: spec.naivePath, sent: true, bytes: bytesOf(body), prepMs, body,
+    leak: scanPayload(body, sensitive),
   };
   try {
-    const res = await fetch(API_BASE + spec.naivePath, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session': SESSION_ID }, body,
-    });
-    if (!res.ok) throw new Error(`server answered ${res.status}`);
-    const result: unknown = await res.json();
-    record.ok = true;
-    setState((s) => ({
-      results: { ...s.results, [op]: result }, outbound: [...s.outbound, record], serverUp: true,
-      busy: { ...s.busy, [op]: false },
-    }));
-    return result;
+    const { status, json } = await post(spec.naivePath, body);
+    if (status !== 200) throw new Error(`server answered ${status}`);
+    addRecord({ ...base, ok: true });
+    setState({ serverUp: true });
+    setResult(op, json);
+    return json;
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'request failed';
-    setState((s) => ({
-      outbound: [...s.outbound, record], serverUp: false,
-      busy: { ...s.busy, [op]: false }, errors: { ...s.errors, [op]: message },
-    }));
+    addRecord({ ...base, ok: false });
+    setState({ serverUp: false });
+    setError(op, err instanceof Error ? err.message : 'request failed');
     return undefined;
   }
 }
+
+// --------------------------------------------------------------- protected
+
+function localResult(op: OperationId, query: string, vault: DemoVault): unknown {
+  const t = vault.transactions;
+  switch (op) {
+    case 'insights': return computeInsightsLocal(t);
+    case 'search': return searchLocal(t, query);
+    case 'export': return { csv: exportCsvLocal(t) };
+    case 'summary': return { text: summaryLocal(t) };
+    default: return undefined;
+  }
+}
+
+async function runProtected(op: OperationId, query: string): Promise<unknown> {
+  const { vault, online, level, sensitive } = getState();
+  const txns = vault!.transactions;
+  const month = latestMonthOf(txns);
+  const epsilon = LEVELS[level].epsilon;
+  const key = `benchmark:${month}:${epsilon}`;
+
+  const outcome: PolicyOutcome = decide({
+    op, online, level, budget: { spent: budget.spent, limit: BUDGET_LIMIT },
+    alreadyReleased: op === 'benchmark' && budget.has(key),
+  });
+  const base = {
+    op, mode: 'protected' as const, decision: outcome.decision, ruleId: outcome.ruleId, reason: outcome.reason,
+    actions: outcome.actions, leak: { hits: [], bytes: 0 }, body: '',
+  };
+  const local = { ...base, path: 'on this device', sent: false, bytes: 0, ok: true };
+
+  if (outcome.decision === 'BLOCK') {
+    addRecord({ ...local, path: 'blocked', ok: false, prepMs: 0 });
+    setError(op, outcome.reason);
+    return undefined;
+  }
+  if (outcome.queued) {
+    addRecord({ ...local, path: 'waiting for a connection', queued: true, prepMs: 0 });
+    setState((s) => ({ queue: s.queue.includes(op) ? s.queue : [...s.queue, op] }));
+    return undefined;
+  }
+  if (outcome.decision === 'LOCAL') {
+    const t0 = performance.now();
+    const result = localResult(op, query, vault!);
+    addRecord({ ...local, prepMs: performance.now() - t0 });
+    setResult(op, result);
+    return result;
+  }
+
+  // REMOTE_DERIVED or HYBRID: build the derived request, send it, restore exact values.
+  if (op === 'benchmark') {
+    const cached = benchmarkCache.get(key);
+    if (cached) {
+      addRecord({ ...local, path: 'served from an earlier release', cached: true, prepMs: 0 });
+      setResult(op, cached);
+      return cached;
+    }
+    const t0 = performance.now();
+    let req: BenchmarkRequest;
+    try {
+      req = budget.release(key, epsilon, () => buildBenchmark(txns, month, epsilon, cryptoRng));
+    } catch (e) {
+      if (!(e instanceof BudgetExceeded)) throw e;
+      setError(op, e.message);
+      return undefined;
+    }
+    setState({ budget: { spent: budget.spent, limit: BUDGET_LIMIT } });
+    const body = JSON.stringify(req);
+    const prepMs = performance.now() - t0;
+    const sent = await sendDerived('/v1/derived/benchmark', op, body, prepMs, base, sensitive, epsilon);
+    if (!sent) return undefined;
+    const result = sent as BenchmarkResult;
+    benchmarkCache.set(key, result);
+    setResult(op, result);
+    return result;
+  }
+
+  if (op === 'summary') {
+    const t0 = performance.now();
+    const plan = buildSummary(txns);
+    const body = JSON.stringify(plan.request);
+    const prepMs = performance.now() - t0;
+    const sent = await sendDerived('/v1/derived/summary', op, body, prepMs, base, sensitive);
+    if (!sent) return undefined;
+    const { text, largest_ref } = sent as { text: string; largest_ref: string };
+    const result = { text: finishSummary(plan, text, largest_ref) };
+    setResult(op, result);
+    return result;
+  }
+
+  // Share needs per-field consent and delivery to another party, which is not built yet.
+  addRecord({ ...local, path: 'not available yet', ok: false, prepMs: 0 });
+  setError(op, 'Protected sharing needs the consent flow, which is not built yet.');
+  return undefined;
+}
+
+async function sendDerived(
+  path: string, op: OperationId, body: string, prepMs: number,
+  base: Omit<OutboundRecord, 'id' | 'at' | 'path' | 'sent' | 'bytes' | 'ok' | 'prepMs'>,
+  sensitive: ReturnType<typeof getState>['sensitive'], epsilon?: number,
+): Promise<unknown | undefined> {
+  const rec = { ...base, path, sent: true, bytes: bytesOf(body), prepMs, body, leak: scanPayload(body, sensitive), epsilon };
+  try {
+    const { status, json } = await post(path, body);
+    if (status === 422) {
+      const kinds = (json as { findings?: string[] } | null)?.findings?.join(', ') ?? 'identifiers';
+      addRecord({ ...rec, ok: false });
+      setError(op, `The server's privacy firewall refused this request (found: ${kinds}).`);
+      return undefined;
+    }
+    if (status !== 200) throw new Error(`server answered ${status}`);
+    addRecord({ ...rec, ok: true });
+    setState({ serverUp: true });
+    return json;
+  } catch (err) {
+    addRecord({ ...rec, ok: false });
+    setState({ serverUp: false });
+    setError(op, err instanceof Error ? err.message : 'request failed');
+    return undefined;
+  }
+}
+
+/** Sends whatever was held while offline. */
+export async function flushQueue(): Promise<void> {
+  const q = getState().queue;
+  if (q.length === 0 || !getState().online) return;
+  setState({ queue: [] });
+  for (const op of q) await runOperation(op);
+}
+
+// ----------------------------------------------------------- debug + network
 
 /** Listens to the server's debug stream so the Inspector can show what it received. */
 export function connectDebugStream(): () => void {
@@ -80,11 +255,15 @@ export function connectDebugStream(): () => void {
 }
 
 export function watchConnectivity(): () => void {
-  const update = () => setState({ online: navigator.onLine });
-  window.addEventListener('online', update);
-  window.addEventListener('offline', update);
+  const onOnline = () => {
+    setState({ online: true });
+    void flushQueue();
+  };
+  const onOffline = () => setState({ online: false });
+  window.addEventListener('online', onOnline);
+  window.addEventListener('offline', onOffline);
   return () => {
-    window.removeEventListener('online', update);
-    window.removeEventListener('offline', update);
+    window.removeEventListener('online', onOnline);
+    window.removeEventListener('offline', onOffline);
   };
 }

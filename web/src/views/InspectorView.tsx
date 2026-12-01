@@ -1,8 +1,12 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
-import { FIELDS } from '@shared/registry.ts';
-import type { Person } from '@shared/types.ts';
-import { Card, ClassTag, Verdict } from '../components/ui.tsx';
+import { scanPayload } from '@shared/leak.ts';
+import type { FieldAction } from '@shared/policy.ts';
+import { FIELDS, OPERATIONS } from '@shared/registry.ts';
+import type { Decision, Person } from '@shared/types.ts';
+import { Card, ClassTag, DecisionChip, Verdict, type VerdictKind } from '../components/ui.tsx';
 import { kb } from '../lib/format.ts';
+import { naiveBody } from '../ops/naive.ts';
+import { setMode } from '../state/actions.ts';
 import { useStore, type OutboundRecord } from '../state/store.ts';
 
 const PROFILE_ROWS: (keyof Person)[] = [
@@ -26,6 +30,21 @@ function p95(xs: number[]): number {
   if (xs.length === 0) return 0;
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.ceil(s.length * 0.95) - 1)]!;
+}
+
+const ACTION: Record<FieldAction, { label: string; kind: VerdictKind }> = {
+  keep: { label: 'SENT AS-IS', kind: 'raw' },
+  tokenise: { label: 'TOKENISED', kind: 'ok' },
+  drop: { label: 'DROPPED', kind: 'none' },
+  generalise: { label: 'GENERALISED', kind: 'derived' },
+  noise: { label: 'NOISED', kind: 'noise' },
+  mask_text: { label: 'MASKED', kind: 'ok' },
+};
+
+function actionChip(action: FieldAction, decision: Decision | undefined) {
+  if (action === 'keep' && decision === 'LOCAL') return <Verdict kind="ok">STAYS HERE</Verdict>;
+  const a = ACTION[action];
+  return <Verdict kind={a.kind}>{a.label}</Verdict>;
 }
 
 function Panel({ title, sub, dark = false, children }: { title: string; sub: string; dark?: boolean; children: ReactNode }) {
@@ -53,9 +72,11 @@ export function InspectorView() {
   const outbound = useStore((s) => s.outbound);
   const serverEntries = useStore((s) => s.serverEntries);
   const sensitive = useStore((s) => s.sensitive);
+  const mode = useStore((s) => s.mode);
+  const budget = useStore((s) => s.budget);
 
   const last: OutboundRecord | undefined = outbound[outbound.length - 1];
-  const entry = serverEntries[serverEntries.length - 1];
+  const entry = last?.sent ? serverEntries[serverEntries.length - 1] : undefined;
   const values = useMemo(() => sensitive.map((v) => v.value), [sensitive]);
 
   const serverText = useMemo(() => {
@@ -65,24 +86,36 @@ export function InspectorView() {
     return lines.length > MAX_LINES ? `${shown}\n… ${lines.length - MAX_LINES} more lines` : shown;
   }, [entry]);
 
+  // What the naive build would have sent for the same action, measured without sending it.
+  const naiveWould = useMemo(() => {
+    if (!vault || !last) return null;
+    const body = JSON.stringify(naiveBody(last.op, vault, ''));
+    return scanPayload(body, sensitive);
+  }, [vault, last, sensitive]);
+
   if (!vault) return <div className="view"><p className="t-body muted">Loading vault…</p></div>;
   const person = vault.person;
 
   const totalBytes = outbound.reduce((n, r) => n + r.leak.bytes, 0);
+  const sentRecords = outbound.filter((r) => r.sent);
   const leakedValues = new Set(outbound.flatMap((r) => r.leak.hits.map((h) => h.value)));
-  const leakedFieldIds = new Set(outbound.flatMap((r) => r.leak.hits.map((h) => h.fieldId)));
+  const transformed = sentRecords.reduce((n, r) => n + Object.values(r.actions ?? {}).filter((a) => a !== 'keep' && a !== 'drop').length, 0);
+  const counts = { LOCAL: 0, REMOTE_DERIVED: 0, HYBRID: 0, BLOCK: 0 } as Record<Decision, number>;
+  for (const r of outbound) if (r.decision) counts[r.decision]++;
+  const latency = p95(sentRecords.filter((r) => r.mode === mode).map((r) => r.prepMs));
   const sentFor = (key: keyof Person) => !!last?.leak.hits.some((h) => h.fieldId === `profile.${key}` && h.value === String(person[key]));
+  const isProtected = mode === 'protected';
 
   return (
     <div className="view">
       <header className="view__head">
         <div>
-          <p className="t-label muted">Inspector{last ? ` · ${last.path}` : ''}</p>
+          <p className="t-label muted">Inspector{last ? ` · ${OPERATIONS[last.op].label}` : ''}</p>
           <h1 className="t-display-l">What actually left your browser</h1>
         </div>
         <div className="seg" role="group" aria-label="Mode">
-          <button type="button" className="seg__btn" disabled title="Arrives with the policy engine">Protected</button>
-          <button type="button" className="seg__btn is-on" aria-pressed="true">Naive mode</button>
+          <button type="button" className={`seg__btn ${isProtected ? 'is-on' : ''}`} aria-pressed={isProtected} onClick={() => setMode('protected')}>Protected</button>
+          <button type="button" className={`seg__btn ${!isProtected ? 'is-on' : ''}`} aria-pressed={!isProtected} onClick={() => setMode('naive')}>Naive mode</button>
         </div>
       </header>
 
@@ -100,35 +133,71 @@ export function InspectorView() {
           })}
         </Panel>
 
-        <Panel title="Outbound payload" sub={last ? `${last.path} · ${kb(last.bytes)}` : 'Nothing sent yet. Run an action from the Vault.'}>
-          {PROFILE_ROWS.map((k) => (
-            <div key={k} className="frow">
-              <span className="t-mono-sm faint frow__key">{FIELDS[`profile.${k}`]!.label}</span>
-              <span className="t-mono frow__val">{last ? (sentFor(k) ? 'as-is' : '—') : '—'}</span>
-              {last && (sentFor(k) ? <Verdict kind="raw">SENT RAW</Verdict> : <Verdict kind="none">NOT IN THIS REQUEST</Verdict>)}
+        {last?.mode === 'protected' ? (
+          <Panel title="What the policy decided" sub={last.sent ? `${last.path} · ${kb(last.bytes)}` : last.path}>
+            <div className="decision">
+              {last.decision && <DecisionChip decision={last.decision} />}
+              <span className="t-mono-sm muted">rule: {last.ruleId}</span>
             </div>
-          ))}
-          {last && last.leak.hits.some((h) => h.fieldId === 'txn.narration') && (
-            <p className="t-body-sm leak-text">
-              Also sent inside transaction narrations: {new Set(last.leak.hits.filter((h) => h.fieldId === 'txn.narration').map((h) => h.value)).size} names, numbers and IDs.
-            </p>
-          )}
-        </Panel>
+            <p className="t-body-sm decision__reason">{last.reason}</p>
+            {Object.entries(last.actions ?? {}).map(([id, action]) => (
+              <div key={id} className="frow">
+                <span className="t-mono-sm faint frow__key">{FIELDS[id]?.label ?? id}</span>
+                <span className="t-mono frow__val faint">{id.split('.')[1]}</span>
+                {actionChip(action, last.decision)}
+              </div>
+            ))}
+            {last.epsilon !== undefined && <p className="t-body-sm muted">Privacy budget spent by this release: ε {last.epsilon}.</p>}
+          </Panel>
+        ) : (
+          <Panel title="Outbound payload" sub={last ? `${last.path} · ${kb(last.bytes)}` : 'Nothing sent yet. Run an action from the Vault.'}>
+            {PROFILE_ROWS.map((k) => (
+              <div key={k} className="frow">
+                <span className="t-mono-sm faint frow__key">{FIELDS[`profile.${k}`]!.label}</span>
+                <span className="t-mono frow__val">{last ? (sentFor(k) ? 'as-is' : '—') : '—'}</span>
+                {last && (sentFor(k) ? <Verdict kind="raw">SENT RAW</Verdict> : <Verdict kind="none">NOT IN THIS REQUEST</Verdict>)}
+              </div>
+            ))}
+            {last && last.leak.hits.some((h) => h.fieldId === 'txn.narration') && (
+              <p className="t-body-sm leak-text">
+                Also sent inside transaction narrations: {new Set(last.leak.hits.filter((h) => h.fieldId === 'txn.narration').map((h) => h.value)).size} names, numbers and IDs.
+              </p>
+            )}
+          </Panel>
+        )}
 
-        <Panel title="Server received" sub={entry ? `${entry.method} ${entry.path} · ${kb(entry.bytes)}` : 'Waiting for the server debug stream.'} dark>
+        <Panel
+          title="Server received"
+          sub={entry ? `${entry.method} ${entry.path} · ${kb(entry.bytes)}` : last && !last.sent ? 'Nothing was sent for this action.' : 'Waiting for the server debug stream.'}
+          dark
+        >
           <pre className="code t-mono">{entry ? highlight(serverText, values) : '—'}</pre>
-          <p className="code__foot t-mono-sm">{entry ? '// firewall: none (naive endpoint)\n// verdict: ACCEPTED' : ''}</p>
+          <p className="code__foot t-mono-sm">
+            {entry
+              ? `// firewall: ${entry.verdict === 'ACCEPTED' ? '0 identifier matches' : entry.verdict === 'NO_FIREWALL' ? 'none (naive endpoint)' : `refused (${entry.findings?.join(', ')})`}\n// verdict: ${entry.verdict}`
+              : ''}
+          </p>
         </Panel>
       </div>
 
       <div className="stats">
-        <Stat label="Raw sensitive bytes sent" value={totalBytes.toLocaleString('en-IN')} note={`across ${outbound.length} request${outbound.length === 1 ? '' : 's'} this session`} tone={totalBytes > 0 ? 'leak' : undefined} />
-        <Stat label="Distinct values leaked" value={String(leakedValues.size)} note={`${leakedFieldIds.size} field types`} tone={leakedValues.size > 0 ? 'leak' : undefined} />
-        <Stat label="Fields transformed" value="0" note="naive mode transforms nothing" />
-        <Stat label="Added latency (p95)" value={`${p95(outbound.map((r) => r.prepMs)).toFixed(1)} ms`} note="time to build the request, no protection work" />
+        <Stat label="Raw sensitive bytes sent" value={totalBytes.toLocaleString('en-IN')} note={`across ${sentRecords.length} request${sentRecords.length === 1 ? '' : 's'} this session`} tone={totalBytes > 0 ? 'leak' : 'ok'} />
+        <Stat label="Fields transformed" value={String(transformed)} note={isProtected ? 'generalised, noised, masked or tokenised' : 'naive mode transforms nothing'} />
+        <Stat label="Decisions this session" value={String(outbound.filter((r) => r.decision).length)} note={`LOCAL ${counts.LOCAL} · DERIVED ${counts.REMOTE_DERIVED} · HYBRID ${counts.HYBRID} · BLOCK ${counts.BLOCK}`} />
+        <Stat label="Added latency (p95)" value={`${latency.toFixed(1)} ms`} note={isProtected ? 'masking and noising, measured in the browser' : 'time to build the request'} />
+        <Stat label="Privacy budget" value={`${budget.spent} / ${budget.limit}`} note="epsilon released; repeats are served from cache" />
       </div>
 
-      {leakedValues.size > 0 && (
+      {isProtected && last && naiveWould && (
+        <div className="strip strip--leak strip--col">
+          <span className="t-label">In naive mode, “{OPERATIONS[last.op].label}” would have sent</span>
+          <span className="t-mono">
+            {naiveWould.bytes.toLocaleString('en-IN')} raw sensitive bytes ({naiveWould.hits.length} values), including{' '}
+            {[...new Set(naiveWould.hits.map((h) => h.value))].slice(0, 4).join(' · ')}
+          </span>
+        </div>
+      )}
+      {!isProtected && leakedValues.size > 0 && (
         <div className="strip strip--leak strip--col">
           <span className="t-label">In naive mode the server has seen</span>
           <span className="t-mono">

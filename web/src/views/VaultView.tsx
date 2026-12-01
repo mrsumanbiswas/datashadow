@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { LEVELS } from '@shared/policy.ts';
 import { OPERATIONS } from '@shared/registry.ts';
 import type { Txn } from '@shared/types.ts';
-import { Button, Card } from '../components/ui.tsx';
+import { Button, Card, DecisionChip } from '../components/ui.tsx';
 import { dayMonth, kb, monthLong, monthShort, rupees, signedRupees } from '../lib/format.ts';
-import type { ExportResult, InsightsResult, SearchResult, SummaryResult } from '../ops/results.ts';
-import { runOperation } from '../state/actions.ts';
-import { getState, setState, useStore } from '../state/store.ts';
+import type { BenchmarkResult, ExportResult, InsightsResult, SearchResult, SummaryResult } from '../ops/results.ts';
+import { runOperation, setMode } from '../state/actions.ts';
+import { getState, setState, useStore, type OutboundRecord } from '../state/store.ts';
 
 const BAR_AREA = 150;
 
@@ -18,13 +19,32 @@ function downloadCsv(csv: string) {
   URL.revokeObjectURL(url);
 }
 
+const NOUN: Record<string, string> = {
+  benchmark: 'noised category totals',
+  summary: 'masked text and amount bands',
+};
+
+/** One plain sentence about what became of the last action. */
+function describe(r: OutboundRecord): string {
+  const label = OPERATIONS[r.op].label;
+  if (r.mode === 'naive') {
+    return `${label} sent ${r.leak.hits.length} sensitive values (${r.leak.bytes.toLocaleString('en-IN')} bytes) to the server in a ${kb(r.bytes)} request.`;
+  }
+  if (r.decision === 'BLOCK') return `${label} was blocked, so nothing was sent.`;
+  if (r.queued) return `${label} is waiting for a connection. Nothing has been sent.`;
+  if (r.cached) return `${label} reused an earlier release. Nothing was sent and no privacy budget was spent.`;
+  if (!r.sent) return `${label} ran on this device. Nothing was sent.`;
+  const sensitive = r.leak.hits.length === 0 ? '0 personal fields left this device' : `${r.leak.hits.length} sensitive values left this device`;
+  return `${label} sent ${kb(r.bytes)} of ${NOUN[r.op] ?? 'derived data'}. ${sensitive}.`;
+}
+
 function Receipt() {
   const last = useStore((s) => s.outbound[s.outbound.length - 1]);
   if (!last) {
     return (
       <div className="strip">
         <span className="t-label">Privacy receipt</span>
-        <span className="t-body">No requests sent yet.</span>
+        <span className="t-body">No actions yet.</span>
       </div>
     );
   }
@@ -32,10 +52,10 @@ function Receipt() {
   return (
     <div className={`strip ${leaked ? 'strip--leak' : 'strip--ok'}`}>
       <span className="t-label">Privacy receipt</span>
-      <span className="chip chip--leak">NAIVE</span>
-      <span className="t-body strip__text">
-        {OPERATIONS[last.op].label} sent {last.leak.hits.length} sensitive values ({last.leak.bytes.toLocaleString('en-IN')} bytes) to the server in
-        a {kb(last.bytes)} request.
+      {last.mode === 'naive' ? <span className="chip chip--leak">NAIVE</span> : last.decision && <DecisionChip decision={last.decision} />}
+      <span className="strip__text">
+        <span className="t-body">{describe(last)}</span>
+        {last.reason && <span className="t-body-sm muted strip__reason">{last.reason}</span>}
       </span>
       <button type="button" className="link" onClick={() => setState({ view: 'inspector' })}>
         Open full inspector →
@@ -49,6 +69,7 @@ function Insights() {
   const summary = useStore((s) => s.results.summary) as SummaryResult | undefined;
   const busy = useStore((s) => s.busy);
   const error = useStore((s) => s.errors.insights);
+  const mode = useStore((s) => s.mode);
 
   if (error) {
     return (
@@ -65,7 +86,7 @@ function Insights() {
     return (
       <Card className="insights">
         <h2 className="t-heading">Spending by month</h2>
-        <p className="t-body muted">{busy.insights ? 'Asking the server…' : 'No data yet.'}</p>
+        <p className="t-body muted">{busy.insights ? 'Working…' : 'No data yet.'}</p>
       </Card>
     );
   }
@@ -80,7 +101,11 @@ function Insights() {
     <Card className="insights">
       <div>
         <h2 className="t-heading">Spending by month</h2>
-        <p className="t-body-sm muted">Computed by the server from the full records you sent.</p>
+        <p className="t-body-sm muted">
+          {mode === 'protected'
+            ? 'Computed on this device. Nothing was sent to a server.'
+            : 'Computed by the server from the full records you sent.'}
+        </p>
       </div>
       <div className="insights__big">
         <span className="t-display-xl">{rupees(latest?.spent ?? 0)}</span>
@@ -122,7 +147,55 @@ function Insights() {
   );
 }
 
-function TxnRow({ t }: { t: Txn }) {
+function Benchmark() {
+  const result = useStore((s) => s.results.benchmark) as BenchmarkResult | undefined;
+  const busy = useStore((s) => s.busy.benchmark);
+  const error = useStore((s) => s.errors.benchmark);
+  const queued = useStore((s) => s.queue.includes('benchmark'));
+  const mode = useStore((s) => s.mode);
+  const level = useStore((s) => s.level);
+  const budget = useStore((s) => s.budget);
+
+  return (
+    <Card className="bench">
+      <div className="bench__head">
+        <div>
+          <h2 className="t-heading">How you compare</h2>
+          <p className="t-body-sm muted">
+            {mode === 'protected'
+              ? `Your category totals are noised on this device (ε ${LEVELS[level].epsilon}), then compared with similar users on the server.`
+              : 'Naive: the server computed this from your full records.'}
+          </p>
+        </div>
+        <Button onClick={() => void runOperation('benchmark')} disabled={busy}>
+          {busy ? 'Comparing…' : 'Compare with peers'}
+        </Button>
+      </div>
+      {queued && <p className="t-body notice">You are offline. This will run when you reconnect, and nothing has been sent yet.</p>}
+      {error && <p className="t-body notice notice--bad">{error}</p>}
+      {result && (
+        <div className="bench__rows">
+          {Object.entries(result.percentiles).sort((a, b) => b[1] - a[1]).map(([cat, p]) => (
+            <div key={cat} className="bench__row">
+              <span className="t-body bench__name">{cat}</span>
+              <span className="bench__track">
+                <span className="bench__mid" />
+                <span className="bench__dot" style={{ left: `${p}%` }} />
+              </span>
+              <span className="t-mono bench__pct">{p}th</span>
+            </div>
+          ))}
+          <p className="t-body-sm muted">
+            Percentile among {result.cohort_size.toLocaleString('en-IN')} person-months for {monthLong(result.month)}.
+            {mode === 'protected' && ` Privacy budget used: ${budget.spent} of ${budget.limit}.`}
+          </p>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function TxnRow({ t, mode }: { t: Txn; mode: 'protected' | 'naive' }) {
   return (
     <div className="txn">
       <div className="txn__main">
@@ -131,10 +204,17 @@ function TxnRow({ t }: { t: Txn }) {
           {dayMonth(t.date)} · {t.category} · {signedRupees(t.amount)}
         </div>
       </div>
-      <div className="txn__shadow">
-        <div className="t-mono-strong txn__raw">{t.narration}</div>
-        <div className="t-mono-sm muted">{t.date} · {signedRupees(t.amount)}</div>
-      </div>
+      {mode === 'naive' ? (
+        <div className="txn__shadow">
+          <div className="t-mono-strong txn__raw">{t.narration}</div>
+          <div className="t-mono-sm muted">{t.date} · {signedRupees(t.amount)}</div>
+        </div>
+      ) : (
+        <div className="txn__shadow txn__shadow--safe">
+          <DecisionChip decision="LOCAL" />
+          <div className="t-mono-sm muted">not sent</div>
+        </div>
+      )}
     </div>
   );
 }
@@ -143,6 +223,7 @@ function Transactions() {
   const vault = useStore((s) => s.vault);
   const search = useStore((s) => s.results.search) as SearchResult | undefined;
   const busy = useStore((s) => s.busy.search);
+  const mode = useStore((s) => s.mode);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState('');
 
@@ -153,12 +234,13 @@ function Transactions() {
   };
 
   const rows: Txn[] = active && search ? search.matches.slice(0, 6) : (vault?.transactions ?? []).slice(-6).reverse();
+  const naive = mode === 'naive';
 
   return (
     <Card className="txns">
       <div className="txns__head">
         <h2 className="t-heading">Recent transactions</h2>
-        <span className="chip chip--leak">SHADOW LENS · NAIVE</span>
+        <span className={`chip ${naive ? 'chip--leak' : 'chip--LOCAL'}`}>{naive ? 'SHADOW LENS · NAIVE' : 'SHADOW LENS'}</span>
       </div>
       <form className="search" onSubmit={submit} role="search">
         <input
@@ -172,14 +254,16 @@ function Transactions() {
       </form>
       <div className="lens-head">
         <span className="t-label muted">You see</span>
-        <span className="t-label leak-text">Server sees</span>
+        <span className={`t-label ${naive ? 'leak-text' : 'safe-text'}`}>Server sees</span>
       </div>
       <div className="lens">
-        {rows.map((t) => <TxnRow key={t.id} t={t} />)}
+        {rows.map((t) => <TxnRow key={t.id} t={t} mode={mode} />)}
       </div>
       {active && search && <p className="t-body-sm muted">{search.total} matches for “{active}”.</p>}
       <p className="t-body-sm muted">
-        Naive mode: the server saw exactly what you see, character for character. Protection arrives with the policy engine.
+        {naive
+          ? 'Naive mode: the server saw exactly what you see, character for character.'
+          : 'Search runs on this device, so the server sees nothing here.'}
       </p>
     </Card>
   );
@@ -188,17 +272,22 @@ function Transactions() {
 export function VaultView() {
   const latest = useStore((s) => (s.results.insights as InsightsResult | undefined)?.latest_month);
   const busy = useStore((s) => s.busy);
+  const mode = useStore((s) => s.mode);
 
   useEffect(() => {
     const { results, busy: inFlight } = getState();
     if (!results.insights && !inFlight.insights) void runOperation('insights');
-  }, []);
+  }, [mode]);
 
   const doExport = async () => {
     const r = (await runOperation('export')) as ExportResult | undefined;
     if (r?.csv) downloadCsv(r.csv);
   };
   const doShare = async () => {
+    if (getState().mode === 'protected') {
+      setState({ view: 'share' });
+      return;
+    }
     await runOperation('share');
     setState({ view: 'inspector' });
   };
@@ -211,6 +300,10 @@ export function VaultView() {
           <h1 className="t-display-l">Where your money went</h1>
         </div>
         <div className="view__actions">
+          <div className="seg" role="group" aria-label="Mode">
+            <button type="button" className={`seg__btn ${mode === 'protected' ? 'is-on' : ''}`} aria-pressed={mode === 'protected'} onClick={() => setMode('protected')}>Protected</button>
+            <button type="button" className={`seg__btn ${mode === 'naive' ? 'is-on' : ''}`} aria-pressed={mode === 'naive'} onClick={() => setMode('naive')}>Naive mode</button>
+          </div>
           <Button onClick={() => setState({ view: 'import' })}>Import statement</Button>
           <Button onClick={() => void doExport()} disabled={busy.export}>Export</Button>
           <Button variant="primary" onClick={() => void doShare()} disabled={busy.share}>Share report</Button>
@@ -220,6 +313,7 @@ export function VaultView() {
       <div className="vault-grid">
         <Insights />
         <Transactions />
+        <Benchmark />
       </div>
     </div>
   );

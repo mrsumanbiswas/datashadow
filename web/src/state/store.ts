@@ -1,22 +1,40 @@
 import { useSyncExternalStore } from 'react';
 import type { LeakReport, SensitiveValue } from '@shared/leak.ts';
+import type { FieldAction } from '@shared/policy.ts';
 import type { OperationId } from '@shared/registry.ts';
-import type { DemoVault, PolicyMode, PrivacyLevel } from '@shared/types.ts';
+import type { Decision, DemoVault, PolicyMode, PrivacyLevel } from '@shared/types.ts';
 
 export type View = 'vault' | 'import' | 'share' | 'inspector' | 'evaluation';
 
-/** One request the browser sent, with what it contained. */
+/**
+ * One action and what became of it. In protected mode the policy's decision, rule and
+ * reason are recorded even when nothing was sent (a LOCAL operation sends 0 bytes).
+ */
 export interface OutboundRecord {
   id: number;
   op: OperationId;
   mode: PolicyMode;
+  /** Where it went, or 'on this device' when nothing left. */
   path: string;
+  /** False when the work stayed on the device, was blocked, or is waiting in the queue. */
+  sent: boolean;
   bytes: number;
   at: number;
+  /** Milliseconds spent building the request (masking, noising), measured. */
   prepMs: number;
   ok: boolean;
   body: string;
   leak: LeakReport;
+  /** Protected mode only. */
+  decision?: Decision;
+  ruleId?: string;
+  reason?: string;
+  queued?: boolean;
+  actions?: Record<string, FieldAction>;
+  /** Epsilon this action spent, if any. */
+  epsilon?: number;
+  /** True when the answer came from an earlier release, so nothing was sent or spent. */
+  cached?: boolean;
 }
 
 /** One request as the server reports receiving it (debug stream). */
@@ -27,6 +45,9 @@ export interface ServerEntry {
   path: string;
   bytes: number;
   truncated: boolean;
+  /** The privacy firewall's answer for this request. */
+  verdict: 'ACCEPTED' | 'REJECTED' | 'NO_FIREWALL';
+  findings?: string[];
   body: unknown;
 }
 
@@ -43,13 +64,17 @@ export interface State {
   results: Partial<Record<OperationId, unknown>>;
   busy: Partial<Record<OperationId, boolean>>;
   errors: Partial<Record<OperationId, string>>;
+  /** Privacy budget: epsilon released so far, and the most that may be released. */
+  budget: { spent: number; limit: number };
+  /** Server-bound work held until the connection returns. */
+  queue: OperationId[];
 }
 
 let state: State = {
   view: 'vault',
   vault: null,
   sensitive: [],
-  mode: 'naive',
+  mode: 'protected',
   level: 'balanced',
   online: typeof navigator === 'undefined' ? true : navigator.onLine,
   serverUp: null,
@@ -58,6 +83,8 @@ let state: State = {
   results: {},
   busy: {},
   errors: {},
+  budget: { spent: 0, limit: 20 },
+  queue: [],
 };
 
 const listeners = new Set<() => void>();

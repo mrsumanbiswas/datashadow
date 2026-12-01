@@ -53,7 +53,9 @@ export function RawChip({ children = 'SENT RAW' }: { children?: ReactNode }) {
   return <span className="verdict verdict--raw">{children}</span>;
 }
 
-export function Verdict({ kind, children }: { kind: 'none' | 'raw'; children: ReactNode }) {
+export type VerdictKind = 'none' | 'raw' | 'ok' | 'derived' | 'noise';
+
+export function Verdict({ kind, children }: { kind: VerdictKind; children: ReactNode }) {
   return <span className={`verdict verdict--${kind}`}>{children}</span>;
 }
 
