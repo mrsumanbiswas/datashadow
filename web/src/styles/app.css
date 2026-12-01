@@ -154,6 +154,31 @@ h1, h2, p { margin: 0; }
 /* The sidebar is narrow: keep the three privacy levels inside it. */
 .side .seg__btn { padding: 6px 8px; }
 
+/* Share */
+.share__lead { max-width: 64ch; margin-top: 6px; }
+.strip--derived { border-color: var(--ds-derived); background: var(--ds-derived-bg); }
+.strip--derived .t-label { color: var(--ds-derived); }
+.share-grid { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: var(--ds-space-5); align-items: start; }
+@media (max-width: 1100px) { .share-grid { grid-template-columns: 1fr; } }
+.fields { gap: 0; }
+.fields__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.shrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--ds-line); flex-wrap: wrap; }
+.shrow__name { width: 130px; flex: none; }
+.shrow__spacer { flex: 1; }
+.seg--small .seg__btn { padding: 5px 10px; flex: none; }
+.seg__btn.is-on.is-dark { background: var(--ds-ink); color: var(--ds-on-dark); border-color: var(--ds-ink); }
+.seg__btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.preview { background: var(--ds-ink); border-color: var(--ds-ink); color: var(--ds-on-dark); gap: 12px; }
+.preview__sub { color: var(--ds-ink-faint); margin-top: -8px; }
+.preview .code { max-height: none; }
+.preview__actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.preview__note { color: var(--ds-ink-faint); }
+.preview .btn--primary { background: var(--ds-on-dark); color: var(--ds-ink); border-color: var(--ds-on-dark); }
+.shared { gap: 14px; }
+.linkbox { display: flex; gap: 8px; flex-wrap: wrap; }
+.linkbox .search__input { flex: 1; min-width: 240px; }
+.report { max-width: 720px; margin: 0 auto; padding: 48px 24px; display: flex; flex-direction: column; gap: 20px; }
+
 /* Phones: the sidebar becomes a bottom tab bar and everything stacks. */
 .mobilebar { display: none; }
 @media (max-width: 820px) {

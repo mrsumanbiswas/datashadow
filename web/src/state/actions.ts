@@ -1,7 +1,8 @@
 import { BudgetExceeded, BudgetTracker } from '@shared/budget.ts';
 import { compareLocally, tableMatchesClient, type CohortTable } from '@shared/cohort.ts';
 import { scanPayload, sensitiveValuesOf } from '@shared/leak.ts';
-import { decide, LEVELS, type PolicyOutcome } from '@shared/policy.ts';
+import type { ReferenceTable } from '@shared/kanon.ts';
+import { decide, LEVELS, type Disclosure, type PolicyOutcome } from '@shared/policy.ts';
 import { OPERATIONS, type OperationId } from '@shared/registry.ts';
 import { cryptoRng } from '@shared/transform.ts';
 import type { DemoVault, PolicyMode, Txn } from '@shared/types.ts';
@@ -9,6 +10,7 @@ import { computeInsightsLocal, exportCsvLocal, searchLocal, summaryLocal } from 
 import { naiveBody } from '../ops/naive.ts';
 import { buildBenchmark, buildSummary, finishSummary, latestMonthOf, type BenchmarkRequest } from '../ops/protected.ts';
 import type { BenchmarkResult } from '../ops/results.ts';
+import { evaluateShare, reportLink, sealShare } from '../ops/share.ts';
 import { getState, setState, type OutboundRecord, type ServerEntry } from './store.ts';
 
 export const API_BASE: string = import.meta.env.VITE_API_BASE ?? 'http://localhost:8080';
@@ -33,6 +35,30 @@ export async function loadVault(): Promise<void> {
   const res = await fetch('/demo/suman.json');
   const vault = (await res.json()) as DemoVault;
   setState({ vault, sensitive: sensitiveValuesOf(vault) });
+}
+
+export function setChoice(rowId: string, choice: Disclosure): void {
+  setState((s) => ({ share: { ...s.share, choices: { ...s.share.choices, [rowId]: choice }, acceptRisk: false } }));
+}
+
+export function widenIncomeBand(): void {
+  setState((s) => ({ share: { ...s.share, widenSteps: s.share.widenSteps + 1, acceptRisk: false } }));
+}
+
+export function setAcceptRisk(v: boolean): void {
+  setState((s) => ({ share: { ...s.share, acceptRisk: v } }));
+}
+
+/** Downloads the public reference sample once, so k-anonymity can be counted on the device. */
+export async function loadReference(): Promise<void> {
+  if (getState().reference || !getState().online) return;
+  try {
+    const res = await fetch(`${API_BASE}/v1/public/reference`);
+    if (!res.ok) throw new Error(`server answered ${res.status}`);
+    setState({ reference: (await res.json()) as ReferenceTable, serverUp: true });
+  } catch {
+    setState({ serverUp: false });
+  }
 }
 
 export function setMode(mode: PolicyMode): void {
@@ -124,11 +150,18 @@ async function runProtected(op: OperationId, query: string): Promise<unknown> {
   const epsilon = LEVELS[level].epsilon;
   const key = `benchmark:${month}:${epsilon}`;
 
-  const outcome: PolicyOutcome = decide({
-    op, online, level, budget: { spent: budget.spent, limit: BUDGET_LIMIT },
-    alreadyReleased: op === 'benchmark' && budget.has(key),
-    dataCached: cohortTable !== null,
-  });
+  if (op === 'share') await loadReference();
+  const sharing = op === 'share'
+    ? evaluateShare(vault!, { share: getState().share, level, online, budget: { spent: budget.spent, limit: BUDGET_LIMIT }, reference: getState().reference })
+    : null;
+
+  const outcome: PolicyOutcome = sharing
+    ? sharing.outcome
+    : decide({
+        op, online, level, budget: { spent: budget.spent, limit: BUDGET_LIMIT },
+        alreadyReleased: op === 'benchmark' && budget.has(key),
+        dataCached: cohortTable !== null,
+      });
   const base = {
     op, mode: 'protected' as const, decision: outcome.decision, ruleId: outcome.ruleId, reason: outcome.reason,
     actions: outcome.actions, leak: { hits: [], bytes: 0 }, body: '',
@@ -195,9 +228,24 @@ async function runProtected(op: OperationId, query: string): Promise<unknown> {
     return result;
   }
 
-  // Share needs per-field consent and delivery to another party, which is not built yet.
-  addRecord({ ...local, path: 'not available yet', ok: false, prepMs: 0 });
-  setError(op, 'Protected sharing needs the consent flow, which is not built yet.');
+  if (op === 'share' && sharing) {
+    const t0 = performance.now();
+    const sealed = await sealShare(sharing.draft);
+    const body = JSON.stringify(sealed.request);
+    const prepMs = performance.now() - t0;
+    const sent = await sendDerived('/v1/derived/share', op, body, prepMs, base, sensitive);
+    if (!sent) return undefined;
+    const { id } = sent as { id: string };
+    const result = {
+      id, link: reportLink(id, sealed.keyLetters), encrypted: Object.keys(sharing.draft.exact),
+      generalised: sharing.draft.generalised, k: sharing.k,
+    };
+    setResult(op, result);
+    return result;
+  }
+
+  addRecord({ ...local, path: 'not available', ok: false, prepMs: 0 });
+  setError(op, 'This operation has no protected path.');
   return undefined;
 }
 

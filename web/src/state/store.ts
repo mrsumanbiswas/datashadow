@@ -2,7 +2,9 @@ import { useSyncExternalStore } from 'react';
 import type { LeakReport, SensitiveValue } from '@shared/leak.ts';
 import type { FieldAction } from '@shared/policy.ts';
 import type { OperationId } from '@shared/registry.ts';
+import type { ReferenceTable } from '@shared/kanon.ts';
 import type { Decision, DemoVault, PolicyMode, PrivacyLevel } from '@shared/types.ts';
+import { DEFAULT_CHOICES, type ShareState } from '../ops/share.ts';
 
 export type View = 'vault' | 'import' | 'share' | 'inspector' | 'evaluation';
 
@@ -70,6 +72,10 @@ export interface State {
   budget: { spent: number; limit: number };
   /** Server-bound work held until the connection returns. */
   queue: OperationId[];
+  /** What the user has chosen to share, and how far they have widened the income band. */
+  share: ShareState;
+  /** Public sample used to count how many people match a set of generalised details. */
+  reference: ReferenceTable | null;
 }
 
 let state: State = {
@@ -87,6 +93,8 @@ let state: State = {
   errors: {},
   budget: { spent: 0, limit: 20 },
   queue: [],
+  share: { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false },
+  reference: null,
 };
 
 const listeners = new Set<() => void>();

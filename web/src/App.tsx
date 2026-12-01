@@ -1,10 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Sidebar } from './components/Sidebar.tsx';
 import { connectDebugStream, loadVault, watchConnectivity } from './state/actions.ts';
 import { useStore } from './state/store.ts';
 
 import { InspectorView } from './views/InspectorView.tsx';
-import { EvaluationView, ImportView, ShareView } from './views/StubViews.tsx';
+import { REPORT_HASH } from './ops/share.ts';
+import { EvaluationView, ImportView } from './views/StubViews.tsx';
+import { ReportView } from './views/ReportView.tsx';
+import { ShareView } from './views/ShareView.tsx';
 import { VaultView } from './views/VaultView.tsx';
 
 function MobileBar() {
@@ -22,7 +25,19 @@ function MobileBar() {
   );
 }
 
+function subscribeHash(cb: () => void): () => void {
+  window.addEventListener('hashchange', cb);
+  return () => window.removeEventListener('hashchange', cb);
+}
+
 export default function App() {
+  const hash = useSyncExternalStore(subscribeHash, () => location.hash);
+  const report = REPORT_HASH.exec(hash);
+  if (report) return <ReportView id={report[1]!} keyLetters={report[2]!} />;
+  return <Shell />;
+}
+
+function Shell() {
   const view = useStore((s) => s.view);
   const hasVault = useStore((s) => s.vault !== null);
 

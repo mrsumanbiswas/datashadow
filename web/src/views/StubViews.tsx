@@ -39,7 +39,7 @@ export function ImportView() {
   );
 }
 
-export function ShareView() {
+export function ShareNaive() {
   const share = useStore((s) => s.results.share) as ShareResult | undefined;
   const busy = useStore((s) => s.busy.share);
   const mode = useStore((s) => s.mode);
