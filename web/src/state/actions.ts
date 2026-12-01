@@ -1,10 +1,13 @@
 import { BudgetExceeded, BudgetTracker } from '@shared/budget.ts';
 import { compareLocally, tableMatchesClient, type CohortTable } from '@shared/cohort.ts';
+import { parseCsv } from '@shared/csv.ts';
 import { scanPayload, sensitiveValuesOf } from '@shared/leak.ts';
 import type { ReferenceTable } from '@shared/kanon.ts';
 import { decide, LEVELS, type Disclosure, type PolicyOutcome } from '@shared/policy.ts';
 import { OPERATIONS, type OperationId } from '@shared/registry.ts';
 import { cryptoRng } from '@shared/transform.ts';
+import { classifyStatement, narrationSpans } from '@shared/sensitivity.ts';
+import { findHeader, toTransactions } from '@shared/statement.ts';
 import type { DemoVault, PolicyMode, Txn } from '@shared/types.ts';
 import { computeInsightsLocal, exportCsvLocal, searchLocal, summaryLocal } from '../ops/local.ts';
 import { naiveBody } from '../ops/naive.ts';
@@ -26,7 +29,7 @@ function newSessionId(): string {
 export const SESSION_ID = newSessionId();
 
 // Noised releases are remembered, so asking again returns the same values for free.
-const budget = new BudgetTracker<BenchmarkRequest>(BUDGET_LIMIT);
+let budget = new BudgetTracker<BenchmarkRequest>(BUDGET_LIMIT);
 const benchmarkCache = new Map<string, BenchmarkResult>();
 // Public cohort statistics, downloaded once and kept on the device.
 let cohortTable: CohortTable | null = null;
@@ -35,6 +38,60 @@ export async function loadVault(): Promise<void> {
   const res = await fetch('/demo/suman.json');
   const vault = (await res.json()) as DemoVault;
   setState({ vault, sensitive: sensitiveValuesOf(vault) });
+}
+
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+
+/** Reads and classifies a statement entirely on the device. Nothing is sent anywhere. */
+export function readStatement(text: string, fileName: string): void {
+  const rows = parseCsv(text);
+  const header = findHeader(rows);
+  if (!header) {
+    setState({ importDraft: null, importError: "We couldn't find the Date, Narration and amount columns in this file. Is it a bank statement exported as CSV?" });
+    return;
+  }
+  const { rows: imported, skipped } = toTransactions(rows, header);
+  if (imported.length === 0) {
+    setState({ importDraft: null, importError: 'The columns were found, but no transaction rows could be read.' });
+    return;
+  }
+  const classification = classifyStatement(rows, header, imported);
+  setState({ importDraft: { fileName, rows, header, imported, skipped, classification }, importError: null });
+}
+
+export async function importFile(file: File): Promise<void> {
+  if (file.size > MAX_IMPORT_BYTES) {
+    setState({ importDraft: null, importError: 'That file is larger than 5 MB, which is more than a bank statement should be.' });
+    return;
+  }
+  readStatement(await file.text(), file.name);
+}
+
+export async function loadSampleStatement(): Promise<void> {
+  const res = await fetch('/demo/hdfc_statement_nov.csv');
+  readStatement(await res.text(), 'hdfc_statement_nov.csv');
+}
+
+export function discardImport(): void {
+  setState({ importDraft: null, importError: null });
+}
+
+/** Replaces the vault's transactions with the imported ones, keeping the classification as labels. */
+export function saveImport(): void {
+  const { vault, importDraft: d } = getState();
+  if (!vault || !d) return;
+  const transactions: Txn[] = d.imported.map((r) => ({
+    id: `imp-${r.row}`, person_id: vault.person.id, date: r.date, amount: r.amount, category: r.category,
+    channel: r.channel, narration: r.narration, spans: narrationSpans(d.classification, r, d.header.columns.narration),
+  }));
+  const next: DemoVault = { ...vault, transactions };
+  // New data starts a new privacy budget and forgets releases made about the old data.
+  budget = new BudgetTracker<BenchmarkRequest>(BUDGET_LIMIT);
+  benchmarkCache.clear();
+  setState({
+    vault: next, sensitive: sensitiveValuesOf(next), results: {}, errors: {}, outbound: [],
+    budget: { spent: 0, limit: BUDGET_LIMIT }, queue: [], importDraft: null, importError: null, view: 'vault',
+  });
 }
 
 export function setChoice(rowId: string, choice: Disclosure): void {

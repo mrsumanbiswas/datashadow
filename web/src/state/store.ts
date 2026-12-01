@@ -4,9 +4,21 @@ import type { FieldAction } from '@shared/policy.ts';
 import type { OperationId } from '@shared/registry.ts';
 import type { ReferenceTable } from '@shared/kanon.ts';
 import type { Decision, DemoVault, PolicyMode, PrivacyLevel } from '@shared/types.ts';
+import type { Classification } from '@shared/sensitivity.ts';
+import type { Header, ImportedRow } from '@shared/statement.ts';
 import { DEFAULT_CHOICES, type ShareState } from '../ops/share.ts';
 
 export type View = 'vault' | 'import' | 'share' | 'inspector' | 'evaluation';
+
+/** A statement that has been read and classified on the device but not yet saved. */
+export interface ImportDraft {
+  fileName: string;
+  rows: string[][];
+  header: Header;
+  imported: ImportedRow[];
+  skipped: { row: number; reason: string }[];
+  classification: Classification;
+}
 
 /**
  * One action and what became of it. In protected mode the policy's decision, rule and
@@ -76,6 +88,8 @@ export interface State {
   share: ShareState;
   /** Public sample used to count how many people match a set of generalised details. */
   reference: ReferenceTable | null;
+  importDraft: ImportDraft | null;
+  importError: string | null;
 }
 
 let state: State = {
@@ -95,6 +109,8 @@ let state: State = {
   queue: [],
   share: { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false },
   reference: null,
+  importDraft: null,
+  importError: null,
 };
 
 const listeners = new Set<() => void>();

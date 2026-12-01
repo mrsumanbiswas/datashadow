@@ -1,5 +1,4 @@
 import { Button, Card } from '../components/ui.tsx';
-import { dayMonth, signedRupees } from '../lib/format.ts';
 import { runOperation } from '../state/actions.ts';
 import { setState, useStore } from '../state/store.ts';
 import type { ShareResult } from '../ops/results.ts';
@@ -15,27 +14,6 @@ function Soon({ title, label, children }: { title: string; label: string; childr
       </header>
       {children}
     </div>
-  );
-}
-
-export function ImportView() {
-  const vault = useStore((s) => s.vault);
-  const rows = (vault?.transactions ?? []).slice(-6);
-  return (
-    <Soon label="Import · demo statement" title="Your statement, as imported">
-      <Card>
-        <p className="t-body muted">Sensitive-field detection runs here once the on-device detector is built. For now this shows the raw rows.</p>
-        <div className="mini">
-          {rows.map((t) => (
-            <div key={t.id} className="mini__row t-mono-sm">
-              <span>{dayMonth(t.date)}</span>
-              <span className="mini__nar">{t.narration}</span>
-              <span>{signedRupees(t.amount)}</span>
-            </div>
-          ))}
-        </div>
-      </Card>
-    </Soon>
   );
 }
 
