@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LEVELS } from '@shared/policy.ts';
 import { OPERATIONS } from '@shared/registry.ts';
 import type { Txn } from '@shared/types.ts';
 import { Button, Card, DecisionChip } from '../components/ui.tsx';
@@ -33,6 +32,7 @@ function describe(r: OutboundRecord): string {
   if (r.decision === 'BLOCK') return `${label} was blocked, so nothing was sent.`;
   if (r.queued) return `${label} is waiting for a connection. Nothing has been sent.`;
   if (r.cached) return `${label} reused an earlier release. Nothing was sent and no privacy budget was spent.`;
+  if (r.fetchedBytes) return `${label} downloaded ${kb(r.fetchedBytes)} of public cohort statistics and compared them on this device. Nothing about you was sent.`;
   if (!r.sent) return `${label} ran on this device. Nothing was sent.`;
   const sensitive = r.leak.hits.length === 0 ? '0 personal fields left this device' : `${r.leak.hits.length} sensitive values left this device`;
   return `${label} sent ${kb(r.bytes)} of ${NOUN[r.op] ?? 'derived data'}. ${sensitive}.`;
@@ -153,7 +153,6 @@ function Benchmark() {
   const error = useStore((s) => s.errors.benchmark);
   const queued = useStore((s) => s.queue.includes('benchmark'));
   const mode = useStore((s) => s.mode);
-  const level = useStore((s) => s.level);
   const budget = useStore((s) => s.budget);
 
   return (
@@ -163,7 +162,7 @@ function Benchmark() {
           <h2 className="t-heading">How you compare</h2>
           <p className="t-body-sm muted">
             {mode === 'protected'
-              ? `Your category totals are noised on this device (ε ${LEVELS[level].epsilon}), then compared with similar users on the server.`
+              ? 'Public statistics about similar users are downloaded, and the comparison is made on this device. Nothing about you is sent.'
               : 'Naive: the server computed this from your full records.'}
           </p>
         </div>
@@ -187,7 +186,7 @@ function Benchmark() {
           ))}
           <p className="t-body-sm muted">
             Percentile among {result.cohort_size.toLocaleString('en-IN')} person-months for {monthLong(result.month)}.
-            {mode === 'protected' && ` Privacy budget used: ${budget.spent} of ${budget.limit}.`}
+            {mode === 'protected' && budget.spent > 0 && ` Privacy budget used: ${budget.spent} of ${budget.limit}.`}
           </p>
         </div>
       )}

@@ -1,9 +1,10 @@
 import { BudgetExceeded, BudgetTracker } from '@shared/budget.ts';
+import { compareLocally, tableMatchesClient, type CohortTable } from '@shared/cohort.ts';
 import { scanPayload, sensitiveValuesOf } from '@shared/leak.ts';
 import { decide, LEVELS, type PolicyOutcome } from '@shared/policy.ts';
 import { OPERATIONS, type OperationId } from '@shared/registry.ts';
 import { cryptoRng } from '@shared/transform.ts';
-import type { DemoVault, PolicyMode } from '@shared/types.ts';
+import type { DemoVault, PolicyMode, Txn } from '@shared/types.ts';
 import { computeInsightsLocal, exportCsvLocal, searchLocal, summaryLocal } from '../ops/local.ts';
 import { naiveBody } from '../ops/naive.ts';
 import { buildBenchmark, buildSummary, finishSummary, latestMonthOf, type BenchmarkRequest } from '../ops/protected.ts';
@@ -25,6 +26,8 @@ export const SESSION_ID = newSessionId();
 // Noised releases are remembered, so asking again returns the same values for free.
 const budget = new BudgetTracker<BenchmarkRequest>(BUDGET_LIMIT);
 const benchmarkCache = new Map<string, BenchmarkResult>();
+// Public cohort statistics, downloaded once and kept on the device.
+let cohortTable: CohortTable | null = null;
 
 export async function loadVault(): Promise<void> {
   const res = await fetch('/demo/suman.json');
@@ -124,6 +127,7 @@ async function runProtected(op: OperationId, query: string): Promise<unknown> {
   const outcome: PolicyOutcome = decide({
     op, online, level, budget: { spent: budget.spent, limit: BUDGET_LIMIT },
     alreadyReleased: op === 'benchmark' && budget.has(key),
+    dataCached: cohortTable !== null,
   });
   const base = {
     op, mode: 'protected' as const, decision: outcome.decision, ruleId: outcome.ruleId, reason: outcome.reason,
@@ -141,6 +145,7 @@ async function runProtected(op: OperationId, query: string): Promise<unknown> {
     setState((s) => ({ queue: s.queue.includes(op) ? s.queue : [...s.queue, op] }));
     return undefined;
   }
+  if (outcome.decision === 'LOCAL' && op === 'benchmark') return benchmarkOnDevice(local, txns, month);
   if (outcome.decision === 'LOCAL') {
     const t0 = performance.now();
     const result = localResult(op, query, vault!);
@@ -194,6 +199,43 @@ async function runProtected(op: OperationId, query: string): Promise<unknown> {
   addRecord({ ...local, path: 'not available yet', ok: false, prepMs: 0 });
   setError(op, 'Protected sharing needs the consent flow, which is not built yet.');
   return undefined;
+}
+
+/**
+ * Download the cohort's public statistics (once) and compare on the device. The request
+ * is a plain GET with no body, so nothing about the user leaves.
+ */
+async function benchmarkOnDevice(
+  local: Omit<OutboundRecord, 'id' | 'at' | 'prepMs'>, txns: Txn[], month: string,
+): Promise<BenchmarkResult | undefined> {
+  const t0 = performance.now();
+  let fetched = 0;
+  if (!cohortTable) {
+    try {
+      const res = await fetch(`${API_BASE}/v1/public/cohort`);
+      if (!res.ok) throw new Error(`server answered ${res.status}`);
+      const text = await res.text();
+      const table = JSON.parse(text) as CohortTable;
+      if (!tableMatchesClient(table)) throw new Error('the statistics do not match this version of the app');
+      cohortTable = table;
+      fetched = bytesOf(text);
+      setState({ serverUp: true });
+    } catch (err) {
+      setState({ serverUp: false });
+      addRecord({ ...local, path: 'download failed', ok: false, prepMs: performance.now() - t0 });
+      setError('benchmark', err instanceof Error ? err.message : 'download failed');
+      return undefined;
+    }
+  }
+  const result: BenchmarkResult = {
+    month, cohort_size: cohortTable.cohort_size, percentiles: compareLocally(cohortTable, txns, month),
+  };
+  addRecord({
+    ...local, path: fetched ? 'downloaded public statistics, compared on this device' : 'on this device',
+    fetchedBytes: fetched || undefined, prepMs: performance.now() - t0,
+  });
+  setResult('benchmark', result);
+  return result;
 }
 
 async function sendDerived(

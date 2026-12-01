@@ -35,6 +35,8 @@ export interface OutboundRecord {
   epsilon?: number;
   /** True when the answer came from an earlier release, so nothing was sent or spent. */
   cached?: boolean;
+  /** Bytes of public data downloaded to do the work on the device. Nothing about the user was sent. */
+  fetchedBytes?: number;
 }
 
 /** One request as the server reports receiving it (debug stream). */
