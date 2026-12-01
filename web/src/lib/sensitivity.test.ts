@@ -90,3 +90,34 @@ describe('recall over precision', () => {
     expect(unknown.findings.map((f) => f.kind)).not.toContain('PERSON');
   });
 });
+
+import sample from '../../public/demo/hdfc_statement_nov.csv?raw';
+
+describe('the sample statement', () => {
+  const { rows, header, imported, c } = run(sample);
+
+  it('is read in full: every transaction, none skipped silently', () => {
+    expect(header.index).toBe(3); // after the three-line preamble (the blank line is dropped by the reader)
+    expect(imported.length).toBeGreaterThan(60);
+    const skipped = toTransactions(rows, header).skipped;
+    expect(skipped.map((s) => s.reason)).toEqual(['no readable date', 'no readable date']); // opening and closing balance
+  });
+  it('never mistakes a reference number for a card or an Aadhaar', () => {
+    const inRef = c.findings.filter((f) => f.col === header.columns.ref);
+    expect(inRef).toEqual([]);
+  });
+  it('finds the contacts and their UPI IDs, and nothing in merchant lines', () => {
+    expect(c.summary.byKind.UPI_ID).toBeGreaterThanOrEqual(4);
+    expect(c.summary.byKind.PERSON).toBeGreaterThanOrEqual(4);
+    for (const r of imported.filter((x) => /ORDER|SPOTIFY|NETFLIX/.test(x.narration))) {
+      expect(c.findings.filter((f) => f.row === r.row - 1), r.narration).toEqual([]);
+    }
+  });
+  it('finds the phone number in the bill payment', () => {
+    expect(c.findings.some((f) => f.kind === 'PHONE')).toBe(true);
+  });
+  it('reads salary as income and spending as negative', () => {
+    expect(imported.filter((r) => r.category === 'Income').every((r) => r.amount > 0)).toBe(true);
+    expect(imported.filter((r) => r.amount < 0).length).toBeGreaterThan(30);
+  });
+});

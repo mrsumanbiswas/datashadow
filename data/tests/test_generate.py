@@ -51,5 +51,40 @@ class GenerateTests(unittest.TestCase):
                     self.assertNotIn(" ", t["narration"][s["start"]:s["end"]].replace("LANDLORD ", "").replace("DR ", ""))
 
 
+
+class StatementTests(unittest.TestCase):
+    def test_statement_has_a_preamble_header_rows_and_footer(self):
+        from gen import statement
+        demo = os.path.join(os.path.dirname(__file__), "..", "..", "web", "public", "demo", "suman.json")
+        s = statement.build(demo, 3)
+        self.assertEqual(s["header"][0], "Date")
+        self.assertGreater(len(s["rows"]), 30)
+        self.assertTrue(s["footer"][-1][0].startswith("Closing balance"))
+        for r in s["rows"]:
+            self.assertEqual(len(r), 7)
+            self.assertEqual(len(r[2]), 16)          # 16-digit reference, like a real export
+            self.assertTrue((r[4] == "") != (r[5] == ""))  # exactly one of debit/credit
+
+    def test_indian_digit_grouping(self):
+        from gen import statement
+        self.assertEqual(statement.inr(1234567.5), "12,34,567.50")
+        self.assertEqual(statement.inr(999), "999.00")
+        self.assertEqual(statement.inr(100000), "1,00,000.00")
+
+    def test_committed_sample_is_not_stale(self):
+        from gen import statement
+        import csv, io
+        base = os.path.join(os.path.dirname(__file__), "..", "..", "web", "public", "demo")
+        s = statement.build(os.path.join(base, "suman.json"), 3)
+        want = io.StringIO()
+        w = csv.writer(want)
+        for r in s["preamble"]: w.writerow(r)
+        w.writerow(s["header"])
+        for r in s["rows"]: w.writerow(r)
+        for r in s["footer"]: w.writerow(r)
+        with open(os.path.join(base, "hdfc_statement_nov.csv"), newline="") as f:
+            self.assertEqual(f.read().replace("\r\n", "\n"), want.getvalue().replace("\r\n", "\n"))
+
+
 if __name__ == "__main__":
     unittest.main()

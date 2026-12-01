@@ -82,7 +82,9 @@ function spansIn(text: string, asReference: boolean): Span2[] {
   const out: Span2[] = detect(prefix + text).map((d) => ({
     start: d.start - prefix.length, end: d.end - prefix.length, kind: d.kind, layer: 'validators' as const,
     confidence: d.confidence, reason: d.reason, cls: KIND_CLASS[d.kind as DetectionKind],
-  })).filter((s) => s.start >= 0);
+  })).filter((s) => s.start >= 0 && !(asReference && s.kind === 'CARD'));
+  // In a reference column a 16-digit number that happens to pass the card checksum is far
+  // more likely a reference than a card (about one in ten random ones does), so it is not flagged.
   for (const n of tagNames(text)) {
     out.push({ start: n.start, end: n.end, kind: n.kind, layer: 'names', confidence: 0.8, reason: 'A common first name', cls: 'direct_identifier' });
   }
