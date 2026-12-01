@@ -9,6 +9,8 @@ const API = 'http://localhost:8080';
 test('the debug view is private to the session that made the request', async ({ page, request }) => {
   await page.goto('/');
   await page.waitForSelector('.bars__bar');
+  await page.click('button:has-text("Naive mode")'); // the naive share sends the profile, so there is something to protect
+  await page.waitForSelector('.insights');
   await page.click('button:has-text("Share report")');
   await page.waitForSelector('.leak-mark');
 
@@ -28,6 +30,6 @@ test('the debug view is private to the session that made the request', async ({ 
   const page2 = await page.context().newPage();
   await page2.goto('/');
   await page2.waitForSelector('.bars__bar');
-  await page2.click('button:has-text("Inspector")');
+  await page2.click('.side__item:has-text("Inspector")');
   await expect(page2.locator('.panel--dark')).not.toContainText('/v1/naive/share');
 });

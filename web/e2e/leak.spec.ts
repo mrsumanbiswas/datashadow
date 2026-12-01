@@ -22,7 +22,7 @@ interface Captured {
  * known sensitive values. The naive baseline must leak: this is the number the
  * protected build is later measured against.
  */
-test('naive baseline: raw sensitive bytes sent across all five operations', async ({ page }) => {
+test('naive baseline: raw sensitive bytes sent across all six operations', async ({ page }) => {
   const captured: Captured[] = [];
   page.on('request', (req) => {
     if (req.method() !== 'POST' || !req.url().startsWith(API)) return;
@@ -37,7 +37,10 @@ test('naive baseline: raw sensitive bytes sent across all five operations', asyn
   });
 
   await page.goto('/');
-  await page.waitForSelector('.bars__bar'); // insights ran on load
+  await page.waitForSelector('.bars__bar');
+  // The app starts in protected mode; the baseline is measured on purpose in naive mode.
+  await page.click('button:has-text("Naive mode")');
+  await expect(page.locator('.insights .muted').first()).toContainText('Computed by the server');
 
   await page.fill('input[aria-label="Search records"]', 'meera');
   await page.click('button:has-text("Search")');
@@ -50,12 +53,15 @@ test('naive baseline: raw sensitive bytes sent across all five operations', asyn
   await page.click('button:has-text("Export")');
   await download;
 
+  await page.click('button:has-text("Compare with peers")');
+  await page.waitForSelector('.bench__row');
+
   await page.click('button:has-text("Share report")');
   await page.waitForSelector('text=What actually left your browser');
 
   const byPath = new Map<string, Captured>();
   for (const c of captured) byPath.set(c.path, c);
-  const expected = ['insights', 'search', 'summary', 'export', 'share'].map((op) => `/v1/naive/${op}`);
+  const expected = ['insights', 'search', 'summary', 'export', 'benchmark', 'share'].map((op) => `/v1/naive/${op}`);
   for (const p of expected) expect(byPath.has(p), `no request captured for ${p}`).toBe(true);
 
   const totalLeakBytes = captured.reduce((n, c) => n + c.leakBytes, 0);
