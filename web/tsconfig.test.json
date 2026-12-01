@@ -1,0 +1,12 @@
+{
+  // Type-checks the unit tests, which the production build leaves out. Needs the whole
+  // repository (one test reads the server's cohort file), so it runs in CI, not in the image.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "resolveJsonModule": true,
+    "noEmit": true
+  },
+  "include": ["src", "../shared"],
+  "exclude": []
+}
