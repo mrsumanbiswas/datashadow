@@ -31,3 +31,10 @@ export interface ShareResult {
 export interface ExportResult {
   csv: string;
 }
+
+export interface BenchmarkResult {
+  month: string;
+  cohort_size: number;
+  /** Percentile (0-100) of the noised total within the cohort, per category. */
+  percentiles: Record<string, number>;
+}
