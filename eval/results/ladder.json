@@ -1,0 +1,139 @@
+{
+  "people": 2000,
+  "randomGuess": 0.0005,
+  "assumption": {
+    "ownPhoneInNarrations": 0.919,
+    "ownPanInNarrations": 0.453,
+    "note": "The generator writes a bill-payer's own number into utility narrations and own PAN into KYC narrations. Real BBPS and KYC lines do this, so this is realistic, but it drives the rung 0-1 results."
+  },
+  "rungs": [
+    {
+      "id": "R0",
+      "name": "naive (all records, id field kept)",
+      "all": {
+        "top1": 1,
+        "medianSet": 1,
+        "evidence": {
+          "id field": 1
+        }
+      },
+      "text": {
+        "top1": 0.9557,
+        "medianSet": 1,
+        "evidence": {
+          "identifier in text": 0.956,
+          "employer in text": 0.044
+        }
+      },
+      "amounts": {
+        "top1": 0.155,
+        "medianSet": 7,
+        "evidence": {
+          "salary amount": 1
+        }
+      }
+    },
+    {
+      "id": "R1",
+      "name": "drop the id field",
+      "all": {
+        "top1": 0.9872,
+        "medianSet": 1,
+        "evidence": {
+          "identifier in text": 0.956,
+          "employer + salary": 0.044
+        }
+      },
+      "text": {
+        "top1": 0.9557,
+        "medianSet": 1,
+        "evidence": {
+          "identifier in text": 0.956,
+          "employer in text": 0.044
+        }
+      },
+      "amounts": {
+        "top1": 0.155,
+        "medianSet": 7,
+        "evidence": {
+          "salary amount": 1
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "name": "R1 + mask identifiers in narrations (rules)",
+      "all": {
+        "top1": 0.7,
+        "medianSet": 2,
+        "evidence": {
+          "employer + salary": 1
+        }
+      },
+      "text": {
+        "top1": 0.004,
+        "medianSet": 256,
+        "evidence": {
+          "employer in text": 1
+        }
+      },
+      "amounts": {
+        "top1": 0.155,
+        "medianSet": 7,
+        "evidence": {
+          "salary amount": 1
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "name": "R2 + dates to months, amounts to bands",
+      "all": {
+        "top1": 0.012,
+        "medianSet": 112,
+        "evidence": {
+          "employer + salary": 1
+        }
+      },
+      "text": {
+        "top1": 0.004,
+        "medianSet": 256,
+        "evidence": {
+          "employer in text": 1
+        }
+      },
+      "amounts": {
+        "top1": 0.0015,
+        "medianSet": 1024,
+        "evidence": {
+          "salary amount": 1
+        }
+      }
+    },
+    {
+      "id": "R4*",
+      "name": "R3 + names/employers masked (gazetteer stand-in, upper bound for the model)",
+      "all": {
+        "top1": 0.0015,
+        "medianSet": 1024,
+        "evidence": {
+          "salary amount": 1
+        }
+      },
+      "text": {
+        "top1": 0.0005,
+        "medianSet": 2000,
+        "evidence": {
+          "none": 1
+        }
+      },
+      "amounts": {
+        "top1": 0.0015,
+        "medianSet": 1024,
+        "evidence": {
+          "salary amount": 1
+        }
+      }
+    }
+  ]
+}
