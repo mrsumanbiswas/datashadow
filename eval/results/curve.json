@@ -1,0 +1,55 @@
+{
+  "people": 2000,
+  "month": "2026-11",
+  "randomGuess": 0.0005,
+  "rows": [
+    {
+      "epsilon": 0.5,
+      "attackerTop1": 0.013,
+      "percentileErrorPoints": 27.25,
+      "monthlyTotalRelativeError": 1.199
+    },
+    {
+      "epsilon": 1,
+      "attackerTop1": 0.064,
+      "percentileErrorPoints": 20.26,
+      "monthlyTotalRelativeError": 0.655
+    },
+    {
+      "epsilon": 2,
+      "attackerTop1": 0.318,
+      "percentileErrorPoints": 13.32,
+      "monthlyTotalRelativeError": 0.375
+    },
+    {
+      "epsilon": 5,
+      "attackerTop1": 0.907,
+      "percentileErrorPoints": 6.46,
+      "monthlyTotalRelativeError": 0.174
+    },
+    {
+      "epsilon": 10,
+      "attackerTop1": 0.9985,
+      "percentileErrorPoints": 3.4,
+      "monthlyTotalRelativeError": 0.092
+    },
+    {
+      "epsilon": 20,
+      "attackerTop1": 1,
+      "percentileErrorPoints": 1.73,
+      "monthlyTotalRelativeError": 0.047
+    },
+    {
+      "epsilon": 50,
+      "attackerTop1": 1,
+      "percentileErrorPoints": 0.73,
+      "monthlyTotalRelativeError": 0.019
+    },
+    {
+      "epsilon": "none",
+      "attackerTop1": 1,
+      "percentileErrorPoints": 0.08,
+      "monthlyTotalRelativeError": 0
+    }
+  ]
+}

@@ -53,6 +53,44 @@ the word list is built from the same lexicon that generated the data.
   little further protection against this attacker. Its value is in not sending
   third parties' names at all, which this metric does not capture.
 
+## Privacy against accuracy for uploading a noised vector
+
+`node eval/curve.ts`
+
+If the peer benchmark uploaded a vector of noised per-category monthly totals, how
+well does the noise hide the person, and how much does it distort the answer?
+
+**Attacker.** Already knows every person's exact spending pattern for the month (for
+example from a leaked statement) and matches each noised vector to the nearest known
+pattern (L1 distance in units of each category's clip bound). Random guessing is
+0.05%.
+
+**Accuracy** is how many percentile points the benchmark answer moves because of the
+noise, and how far the noised monthly total is from the true one.
+
+| epsilon | attacker top-1 | percentile error (points) | monthly total error |
+|---|---|---|---|
+| 0.5 | 1.30% | 27.3 | 120% |
+| 1 | 6.40% | 20.3 | 66% |
+| 2 | 31.80% | 13.3 | 38% |
+| 5 | 90.70% | 6.5 | 17% |
+| 10 | 99.85% | 3.4 | 9% |
+| 20 | 100.00% | 1.7 | 5% |
+| none | 100.00% | 0.1 | 0% |
+
+**What this shows.** There is no setting that is both private and useful. A
+ten-category spending vector is a fingerprint, and noise strong enough to hide it makes
+the answer wrong by 20 or more percentile points. So the benchmark does not upload a
+vector at all. The server's cohort statistics are aggregate, public and small (about
+5 KB), so the browser **downloads them and compares on the device**. Nothing about the
+user leaves, and no noise is needed. The upload path remains only as a fallback for
+cohort data too large to download, and the policy engine chooses between the two by
+size. The epsilon values in the privacy levels (1, 2 and 5) come from this table.
+
+Limits: the attacker's knowledge is strong by design, so this is an upper bound on
+linkability, not a statement that a typical observer could do it. Noise is per category
+with clip bounds set at the 95th percentile of transaction size.
+
 ## Limits, stated plainly
 
 - **Synthetic data.** The generator writes a person's own phone into bill
