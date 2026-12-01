@@ -1,0 +1,45 @@
+{
+  "mode": "naive",
+  "requests": [
+    {
+      "path": "/v1/naive/insights",
+      "bytes": 48280,
+      "leakBytes": 1735,
+      "distinctValues": 41
+    },
+    {
+      "path": "/v1/naive/search",
+      "bytes": 48296,
+      "leakBytes": 1735,
+      "distinctValues": 41
+    },
+    {
+      "path": "/v1/naive/summary",
+      "bytes": 48280,
+      "leakBytes": 1735,
+      "distinctValues": 41
+    },
+    {
+      "path": "/v1/naive/export",
+      "bytes": 48280,
+      "leakBytes": 1735,
+      "distinctValues": 41
+    },
+    {
+      "path": "/v1/naive/benchmark",
+      "bytes": 48280,
+      "leakBytes": 1735,
+      "distinctValues": 41
+    },
+    {
+      "path": "/v1/naive/share",
+      "bytes": 48575,
+      "leakBytes": 1895,
+      "distinctValues": 48
+    }
+  ],
+  "totalRequests": 6,
+  "totalBytesSent": 289991,
+  "rawSensitiveBytesSent": 10570,
+  "sensitiveValuesTracked": 50
+}

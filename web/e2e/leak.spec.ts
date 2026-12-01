@@ -73,7 +73,7 @@ test('naive baseline: raw sensitive bytes sent across all six operations', async
     rawSensitiveBytesSent: totalLeakBytes,
     sensitiveValuesTracked: sensitive.length,
   };
-  const outDir = join(here, '../../eval/out');
+  const outDir = join(here, '../../eval/results');
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'leak-naive.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ rawSensitiveBytesSent: totalLeakBytes, requests: captured.length }));

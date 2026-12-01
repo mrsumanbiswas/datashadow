@@ -74,7 +74,7 @@ test('protected mode: no sensitive value leaves, and the only upload is the mask
   expect(summaryBody).toMatch(/\[PERSON_\d+\]/);
   expect(summaryBody).not.toContain('NEHA');
 
-  const outDir = join(here, '../../eval/out');
+  const outDir = join(here, '../../eval/results');
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'leak-protected.json'), JSON.stringify({
     mode: 'protected',

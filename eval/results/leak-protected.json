@@ -1,0 +1,17 @@
+{
+  "mode": "protected",
+  "requests": [
+    {
+      "path": "/v1/derived/summary",
+      "bytes": 428,
+      "leakBytes": 0
+    }
+  ],
+  "publicDownloads": [
+    "/v1/public/cohort"
+  ],
+  "totalRequests": 1,
+  "totalBytesSent": 428,
+  "rawSensitiveBytesSent": 0,
+  "sensitiveValuesTracked": 50
+}
