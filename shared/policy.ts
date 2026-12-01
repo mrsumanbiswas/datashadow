@@ -8,7 +8,7 @@ import type { Decision, PrivacyLevel } from './types.ts';
  * It fails closed: if no rule applies the answer is BLOCK.
  */
 
-export type FieldAction = 'keep' | 'tokenise' | 'drop' | 'generalise' | 'noise' | 'mask_text';
+export type FieldAction = 'keep' | 'tokenise' | 'drop' | 'generalise' | 'noise' | 'mask_text' | 'encrypt';
 
 /** What the user chose to disclose for a field (used by the share operation). */
 export type Disclosure = 'exact' | 'generalised' | 'withheld';
@@ -52,6 +52,14 @@ export interface PolicyInput {
   alreadyReleased?: boolean;
   /** True when the public data this operation needs has already been downloaded. */
   dataCached?: boolean;
+  /**
+   * For a share: how many people match the generalised combination, and the most a level
+   * allows. Below the minimum the share is held back, because the combination could
+   * single the person out.
+   */
+  k?: { value: number; required: number };
+  /** The user knowingly sends a combination below the k minimum. */
+  acceptRisk?: boolean;
   /** Overrides the registry's size of the public data (used to test the large-data path). */
   publicDataBytes?: number;
   consent?: Partial<Record<string, Disclosure>>;
@@ -162,11 +170,21 @@ const RULES: Rule[] = [
     }),
   },
   {
+    id: 'k-anonymity',
+    applies: (c) => c.op === 'share' && !!c.k && c.k.value < c.k.required && !c.acceptRisk,
+    verdict: (c) => ({
+      decision: 'BLOCK',
+      reason: `Only ${c.k!.value} ${c.k!.value === 1 ? 'person matches' : 'people match'} the details you chose to share, and ${c.k!.required} are needed so it cannot single you out. Widen a band or share less.`,
+    }),
+  },
+  {
     id: 'share-derived',
     applies: (c) => c.op === 'share',
-    verdict: () => ({
+    verdict: (c) => ({
       decision: 'REMOTE_DERIVED',
-      reason: 'Delivery to another party needs the server. Each field goes only as you chose, generalised where it could single you out.',
+      reason: c.acceptRisk && c.k && c.k.value < c.k.required
+        ? `You chose to share although only ${c.k.value} ${c.k.value === 1 ? 'person matches' : 'people match'} these details (${c.k.required} recommended). Exact fields are encrypted for the recipient.`
+        : 'Delivery to another party needs the server. Exact fields are encrypted for the recipient, and everything else is generalised or withheld as you chose.',
     }),
   },
 ];
@@ -184,7 +202,7 @@ function actionsFor(c: Ctx, decision: Decision): Record<string, FieldAction> {
       continue;
     }
     const choice = c.consent?.[id];
-    if (choice === 'exact') out[id] = 'keep';
+    if (choice === 'exact') out[id] = 'encrypt';
     else if (choice === 'withheld') out[id] = 'drop';
     else if (f.freeText) out[id] = 'mask_text';
     else if (f.class === 'direct_identifier') out[id] = choice === 'generalised' ? 'tokenise' : 'drop';

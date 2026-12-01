@@ -134,10 +134,10 @@ describe('field actions', () => {
     expect(a['profile.pin']).toBe('generalise');
     expect(a['profile.monthly_income']).toBe('generalise');
   });
-  it('shares a field exactly only when the user chose that', () => {
+  it('encrypts a field for the recipient only when the user chose to share it exactly', () => {
     const o = decide(base('share', { consent: { 'profile.pan': 'exact', 'profile.full_name': 'exact' } }));
-    expect(o.actions['profile.pan']).toBe('keep');
-    expect(o.actions['profile.full_name']).toBe('keep');
+    expect(o.actions['profile.pan']).toBe('encrypt');
+    expect(o.actions['profile.full_name']).toBe('encrypt');
     expect(o.actions['profile.dob']).toBe('generalise');
   });
   it('honours a withheld choice and tokenises a generalised direct identifier', () => {
@@ -153,6 +153,32 @@ describe('field actions', () => {
     for (const op of Object.keys(OPERATIONS) as OperationId[]) {
       expect(Object.keys(decide(base(op)).actions).sort()).toEqual([...OPERATIONS[op].fields].sort());
     }
+  });
+});
+
+describe('k-anonymity gate for a share', () => {
+  const k = (value: number, required = 5) => ({ k: { value, required } });
+  it('holds a share back when too few people match', () => {
+    const o = decide(base('share', k(3)));
+    expect(o).toMatchObject({ decision: 'BLOCK', ruleId: 'k-anonymity', budgetCost: 0 });
+    expect(o.reason).toContain('Only 3 people');
+    expect(decide(base('share', k(1))).reason).toContain('Only 1 person matches');
+  });
+  it('lets it through once enough people match', () => {
+    expect(decide(base('share', k(5))).decision).toBe('REMOTE_DERIVED');
+    expect(decide(base('share', k(40))).decision).toBe('REMOTE_DERIVED');
+  });
+  it('lets the user override knowingly, and says so', () => {
+    const o = decide(base('share', { ...k(2), acceptRisk: true }));
+    expect(o.decision).toBe('REMOTE_DERIVED');
+    expect(o.reason).toContain('You chose to share');
+  });
+  it('does not apply to other operations or when no count is known', () => {
+    expect(decide(base('summary', k(1))).decision).toBe('HYBRID');
+    expect(decide(base('share')).ruleId).toBe('share-derived');
+  });
+  it('waits offline before it needs the count', () => {
+    expect(decide(base('share', { ...k(1), online: false })).ruleId).toBe('offline-queue');
   });
 });
 

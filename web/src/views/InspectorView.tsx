@@ -39,6 +39,7 @@ const ACTION: Record<FieldAction, { label: string; kind: VerdictKind }> = {
   generalise: { label: 'GENERALISED', kind: 'derived' },
   noise: { label: 'NOISED', kind: 'noise' },
   mask_text: { label: 'MASKED', kind: 'ok' },
+  encrypt: { label: 'ENCRYPTED', kind: 'ok' },
 };
 
 function actionChip(action: FieldAction, decision: Decision | undefined) {

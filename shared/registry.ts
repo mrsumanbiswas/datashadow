@@ -101,7 +101,7 @@ export const OPERATIONS: Record<OperationId, OperationSpec> = {
     description: 'A report for an accountant with only what they need.',
     compute: 'document',
     fields: [
-      'profile.full_name', 'profile.pan', 'profile.dob', 'profile.pin',
+      'profile.full_name', 'profile.pan', 'profile.aadhaar', 'profile.phone', 'profile.dob', 'profile.pin',
       'profile.monthly_income', 'txn.date', 'txn.amount', 'txn.category',
     ],
     remoteCapable: true,
