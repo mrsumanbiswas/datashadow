@@ -67,6 +67,8 @@ func newMux(rec *Recorder) http.Handler {
 	registerNaive(mux, cohort)
 	registerDerived(mux, cohort)
 	registerPublic(mux)
+	registerReference(mux)
+	registerShares(mux, newShareStore())
 	return rec.Middleware(mux)
 }
 
