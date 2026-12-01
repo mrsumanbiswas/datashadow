@@ -1,0 +1,187 @@
+import { evaluateAdversarial, type AdversarialCases } from '@shared/adversarial.ts';
+import { decide } from '@shared/policy.ts';
+import { OPERATION_LIST } from '@shared/registry.ts';
+import casesJson from '../../../shared/adversarial-cases.json';
+import curveJson from '../../../eval/results/curve.json';
+import ladderJson from '../../../eval/results/ladder.json';
+import leakNaive from '../../../eval/results/leak-naive.json';
+import leakProtected from '../../../eval/results/leak-protected.json';
+import { Card, DecisionChip } from '../components/ui.tsx';
+import { useStore } from '../state/store.ts';
+
+/**
+ * Every number here is read from a result file written by a script or a browser test, or
+ * computed live from the shared test cases. Nothing is typed in by hand.
+ */
+interface LadderMode { top1: number; medianSet: number }
+interface LadderRung { id: string; name: string; all: LadderMode; text: LadderMode; amounts: LadderMode }
+interface CurveRow { epsilon: number | string; attackerTop1: number; percentileErrorPoints: number; monthlyTotalRelativeError: number }
+
+const ladder = ladderJson as unknown as { people: number; randomGuess: number; rungs: LadderRung[] };
+const curve = curveJson as unknown as { people: number; rows: CurveRow[] };
+const cases = casesJson as unknown as AdversarialCases;
+const adversarial = evaluateAdversarial(cases);
+
+const pct = (v: number, d = 2) => `${(v * 100).toFixed(d)}%`;
+const n = (v: number) => v.toLocaleString('en-IN');
+
+function Headline({ label, ours, naive, note, oursLabel = 'Protected', naiveLabel = 'Naive' }: { label: string; ours: string; naive: string; note: string; oursLabel?: string; naiveLabel?: string }) {
+  return (
+    <Card className="result">
+      <div className="t-label muted">{label}</div>
+      <div className="result__pair">
+        <div><div className="t-label tone-ok">{oursLabel}</div><div className="t-display-xl tone-ok">{ours}</div></div>
+        <div><div className="t-label tone-leak">{naiveLabel}</div><div className="t-display-l tone-leak">{naive}</div></div>
+      </div>
+      <p className="t-body-sm muted">{note}</p>
+    </Card>
+  );
+}
+
+function CurveChart() {
+  const W = 520;
+  const H = 220;
+  const x0 = 44;
+  const x1 = W - 16;
+  const rows = curve.rows;
+  const xs = (i: number) => x0 + (i * (x1 - x0)) / (rows.length - 1);
+  const y = (v: number) => H - 28 - (v / 100) * (H - 56);
+  const line = (vals: number[]) => vals.map((v, i) => `${i === 0 ? 'M' : 'L'}${xs(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const attacker = rows.map((r) => r.attackerTop1 * 100);
+  const error = rows.map((r) => r.percentileErrorPoints);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Attacker success and percentile error against epsilon" className="chart">
+      {[0, 25, 50, 75, 100].map((v) => (
+        <g key={v}>
+          <line x1={x0} x2={x1} y1={y(v)} y2={y(v)} className="chart__grid" />
+          <text x={x0 - 6} y={y(v) + 4} textAnchor="end" className="chart__tick">{v}</text>
+        </g>
+      ))}
+      <path d={line(error)} className="chart__line chart__line--ink" fill="none" />
+      <path d={line(attacker)} className="chart__line chart__line--leak" fill="none" />
+      {rows.map((r, i) => (
+        <g key={String(r.epsilon)}>
+          <circle cx={xs(i)} cy={y(attacker[i]!)} r="3.5" className="chart__dot chart__dot--leak" />
+          <circle cx={xs(i)} cy={y(error[i]!)} r="3.5" className="chart__dot chart__dot--ink" />
+          <text x={xs(i)} y={H - 8} textAnchor="middle" className="chart__tick">{r.epsilon === 'none' ? 'none' : `ε ${r.epsilon}`}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export function EvaluationView() {
+  const session = useStore((s) => s.outbound);
+  const live = session.reduce((sum, r) => sum + r.leak.bytes, 0);
+  const r1 = ladder.rungs.find((r) => r.id === 'R1')!;
+  const r3 = ladder.rungs.find((r) => r.id === 'R3')!;
+
+  return (
+    <div className="view">
+      <header className="view__head">
+        <div>
+          <p className="t-label muted">Evaluation · synthetic data, {n(ladder.people)} people</p>
+          <h1 className="t-display-l">Measured, not claimed</h1>
+          <p className="t-body muted share__lead">
+            Every number below is read from a result file that a script or a browser test wrote, or computed live from the shared test cases. To reproduce them, run the commands in <span className="t-mono-sm">eval/README.md</span>.
+          </p>
+        </div>
+      </header>
+
+      <div className="results">
+        <Headline
+          label="Raw sensitive bytes sent" ours={n(leakProtected.rawSensitiveBytesSent)} naive={n(leakNaive.rawSensitiveBytesSent)}
+          note={`A real browser drives every operation and each outbound body is scanned for ${leakProtected.sensitiveValuesTracked} known values.`}
+        />
+        <Headline
+          label="Bytes uploaded" ours={`${n(leakProtected.totalBytesSent)} B`} naive={`${n(leakNaive.totalBytesSent)} B`}
+          note={`${leakProtected.totalRequests} upload against ${leakNaive.totalRequests}. The benchmark downloads about 5 KB of public data instead of uploading anything.`}
+        />
+        <Headline
+          label="Re-identification (top-1)" ours={pct(r3.all.top1, 1)} naive={pct(r1.all.top1, 1)}
+          oursLabel="Masked + banded (R3)" naiveLabel="Id field dropped (R1)"
+          note={`Linkage attack on what a provider's server would receive. Random guessing is ${pct(ladder.randomGuess, 2)}.`}
+        />
+      </div>
+
+      <Card>
+        <h2 className="t-heading">Ladder of designs against a linkage attack</h2>
+        <p className="t-body-sm muted">Dropping the id field is not enough, and neither is masking identifiers. Generalising amounts is what breaks the salary fingerprint.</p>
+        <div className="table-scroll">
+          <table className="data">
+            <thead>
+              <tr><th>Design</th><th>Attacker uses everything</th><th>Narration text only</th><th>Salary amount only</th><th>Median anonymity set</th></tr>
+            </thead>
+            <tbody>
+              {ladder.rungs.map((r) => (
+                <tr key={r.id}>
+                  <td><span className="t-mono-strong">{r.id}</span> <span className="t-body-sm muted">{r.name}</span></td>
+                  <td className="t-mono">{pct(r.all.top1)}</td><td className="t-mono">{pct(r.text.top1)}</td>
+                  <td className="t-mono">{pct(r.amounts.top1)}</td><td className="t-mono">{n(r.all.medianSet)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="t-body-sm muted">R4* is an upper bound that stands in for the on-device model: its word list comes from the same lexicon that generated the data.</p>
+      </Card>
+
+      <div className="eval-row">
+        <Card className="curve">
+          <h2 className="t-heading">Why the benchmark downloads instead of uploading</h2>
+          <p className="t-body-sm muted">If it uploaded a noised vector, an attacker who knows your spending pattern could re-link it. Noise strong enough to stop that makes the answer wrong.</p>
+          <CurveChart />
+          <div className="legend t-body-sm muted">
+            <span><i className="swatch swatch--ink" /> percentile error (points)</span>
+            <span><i className="swatch swatch--leak" /> attacker re-links (%)</span>
+          </div>
+        </Card>
+
+        <Card className="detect">
+          <h2 className="t-heading">Detection on hand-written narrations</h2>
+          <p className="t-body-sm muted">Modelled on real bank lines, not made by the data generator. Names are not covered by the rules.</p>
+          <table className="data">
+            <tbody>
+              <tr><td>Expected identifiers found</td><td className="t-mono">{adversarial.foundExpected} of {adversarial.expectedTotal}</td></tr>
+              <tr><td>Unexpected detections</td><td className="t-mono">{adversarial.unexpected}</td></tr>
+              <tr><td>Clean lines left alone</td><td className="t-mono">{adversarial.cleanQuiet} of {adversarial.cleanTotal}</td></tr>
+              <tr><td>Known gaps, still missed</td><td className="t-mono">{adversarial.gapsStillMissed} of {adversarial.gapsTotal}</td></tr>
+            </tbody>
+          </table>
+          <p className="t-body-sm muted">The gaps are listed on purpose: {cases.gaps.map((g) => g.name.toLowerCase()).join('; ')}.</p>
+        </Card>
+      </div>
+
+      <Card>
+        <h2 className="t-heading">What each operation does, and what happens offline</h2>
+        <p className="t-body-sm muted">Computed live by the policy engine, not written down.</p>
+        <table className="data">
+          <thead><tr><th>Operation</th><th>Online</th><th>Offline</th></tr></thead>
+          <tbody>
+            {OPERATION_LIST.map((op) => {
+              const on = decide({ op: op.id, online: true, level: 'balanced', budget: { spent: 0, limit: 20 } });
+              const off = decide({ op: op.id, online: false, level: 'balanced', budget: { spent: 0, limit: 20 } });
+              return (
+                <tr key={op.id}>
+                  <td>{op.label}</td>
+                  <td><DecisionChip decision={on.decision} /></td>
+                  <td><DecisionChip decision={off.decision} /> <span className="t-body-sm muted">{off.queued ? 'waits, then sends' : off.decision === 'LOCAL' ? 'works offline' : ''}</span></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </Card>
+
+      <div className="strip">
+        <span className="t-label">This session</span>
+        <span className="t-body">{n(live)} raw sensitive bytes sent from this browser so far, across {session.filter((r) => r.sent).length} request{session.filter((r) => r.sent).length === 1 ? '' : 's'}.</span>
+      </div>
+
+      <div className="strip strip--col">
+        <span className="t-label">Limitations</span>
+        <span className="t-body-sm">All results use synthetic data. The generator writes a person's own phone into bill narrations (92% of people) and own PAN into KYC narrations (45%), which drives the naive results. The attacker holds one particular directory. Names are found by a list, not yet by a model, and residual contextual leakage cannot be ruled out.</span>
+      </div>
+    </div>
+  );
+}

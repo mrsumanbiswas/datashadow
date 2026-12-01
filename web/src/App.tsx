@@ -6,7 +6,7 @@ import { useStore } from './state/store.ts';
 import { InspectorView } from './views/InspectorView.tsx';
 import { REPORT_HASH } from './ops/share.ts';
 import { ImportView } from './views/ImportView.tsx';
-import { EvaluationView } from './views/StubViews.tsx';
+import { EvaluationView } from './views/EvaluationView.tsx';
 import { ReportView } from './views/ReportView.tsx';
 import { ShareView } from './views/ShareView.tsx';
 import { VaultView } from './views/VaultView.tsx';

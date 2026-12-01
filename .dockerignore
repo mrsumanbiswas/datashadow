@@ -2,6 +2,7 @@
 *
 !web
 !shared
+!eval/results
 **/node_modules
 **/dist
 **/test-results

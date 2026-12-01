@@ -42,18 +42,3 @@ export function ShareNaive() {
     </Soon>
   );
 }
-
-export function EvaluationView() {
-  const outbound = useStore((s) => s.outbound);
-  const total = outbound.reduce((n, r) => n + r.leak.bytes, 0);
-  return (
-    <Soon label="Evaluation" title="Measured, not claimed">
-      <Card>
-        <p className="t-body muted">
-          Nothing is measured yet. The first number will be the naive baseline: raw sensitive bytes sent this session.
-        </p>
-        <p className="t-display-m">{total.toLocaleString('en-IN')} bytes</p>
-      </Card>
-    </Soon>
-  );
-}

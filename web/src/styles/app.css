@@ -154,6 +154,26 @@ h1, h2, p { margin: 0; }
 /* The sidebar is narrow: keep the three privacy levels inside it. */
 .side .seg__btn { padding: 6px 8px; }
 
+/* Evaluation */
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.result { gap: 10px; }
+.result__pair { display: flex; gap: 28px; align-items: flex-end; flex-wrap: wrap; }
+.table-scroll { overflow-x: auto; }
+.data { width: 100%; border-collapse: collapse; }
+.data th { text-align: left; font: 700 11px/14px var(--ds-font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ds-ink-muted); padding: 8px 12px 8px 0; }
+.data td { padding: 10px 12px 10px 0; border-top: 1px solid var(--ds-line); vertical-align: middle; }
+.eval-row { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .eval-row { grid-template-columns: 1fr; } }
+.chart { width: 100%; height: auto; }
+.chart__grid { stroke: var(--ds-line); stroke-width: 1; }
+.chart__tick { font: 11px var(--ds-font-mono); fill: var(--ds-ink-faint); }
+.chart__line { stroke-width: 2.5; }
+.chart__line--ink { stroke: var(--ds-ink); } .chart__line--leak { stroke: var(--ds-leak); }
+.chart__dot--ink { fill: var(--ds-ink); } .chart__dot--leak { fill: var(--ds-leak); }
+.legend { display: flex; gap: 20px; flex-wrap: wrap; }
+.swatch { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; }
+.swatch--ink { background: var(--ds-ink); } .swatch--leak { background: var(--ds-leak); }
+
 /* Import */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .drop { gap: 16px; }

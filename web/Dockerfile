@@ -8,6 +8,8 @@ COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
 COPY shared/ ../shared/
+# Measured results the Evaluation page shows.
+COPY eval/results/ ../eval/results/
 # Empty means same origin: the browser calls /v1/... and nginx forwards it.
 ARG VITE_API_BASE=
 ENV VITE_API_BASE=$VITE_API_BASE
