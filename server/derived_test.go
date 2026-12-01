@@ -52,10 +52,10 @@ func TestPercentileIsMonotoneAndBounded(t *testing.T) {
 	c, _ := loadCohort()
 	for _, cat := range c.Categories {
 		prev := -1
-		for _, v := range []int64{0, 100, 1000, 5000, 20000, 100000, 10_000_000} {
+		for _, v := range []float64{0, 100, 1000, 5000.5, 20000, 100000, 10_000_000} {
 			p := c.percentile(cat, v)
 			if p < prev || p < 0 || p > 100 {
-				t.Fatalf("%s: percentile(%d) = %d after %d", cat, v, p, prev)
+				t.Fatalf("%s: percentile(%v) = %d after %d", cat, v, p, prev)
 			}
 			prev = p
 		}
@@ -209,7 +209,29 @@ func TestNaiveBenchmarkClipsEachTransaction(t *testing.T) {
 		{Date: "2026-11-02", Amount: -900000, Category: "Groceries"},
 		{Date: "2026-11-03", Amount: -500, Category: "Groceries"},
 	}, "2026-11")
-	if want := c.Clips["Groceries"] + 500; got["Groceries"] != want {
-		t.Fatalf("clipped total = %d, want %d", got["Groceries"], want)
+	if want := float64(c.Clips["Groceries"] + 500); got["Groceries"] != want {
+		t.Fatalf("clipped total = %v, want %v", got["Groceries"], want)
+	}
+}
+
+func TestPublicCohortIsServedWithoutAnyUserData(t *testing.T) {
+	srv, rec := newTestServer(t)
+	resp, err := http.Get(srv.URL + "/v1/public/cohort")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || !strings.Contains(resp.Header.Get("Cache-Control"), "max-age") {
+		t.Fatalf("status %d, cache %q", resp.StatusCode, resp.Header.Get("Cache-Control"))
+	}
+	var c Cohort
+	if err := json.NewDecoder(resp.Body).Decode(&c); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.Categories) != 10 || len(c.Percentiles["Rent"]) != 101 {
+		t.Fatalf("cohort = %d categories", len(c.Categories))
+	}
+	if len(rec.bySess) != 0 {
+		t.Fatal("a public download carries no session and must not be recorded")
 	}
 }

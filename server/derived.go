@@ -46,6 +46,17 @@ func badRequest(w http.ResponseWriter, msg string) {
 	writeJSON(w, http.StatusBadRequest, map[string]string{"error": msg})
 }
 
+// registerPublic serves data that describes the cohort and nothing about any user. It is
+// a GET with no body, so a browser can fetch it and compare on the device instead of
+// uploading its own totals.
+func registerPublic(mux *http.ServeMux) {
+	mux.HandleFunc("GET /v1/public/cohort", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+		_, _ = w.Write(cohortJSON)
+	})
+}
+
 func registerDerived(mux *http.ServeMux, c *Cohort) {
 	mux.HandleFunc("POST /v1/derived/summary", func(w http.ResponseWriter, r *http.Request) {
 		var req summaryRequest
@@ -98,7 +109,7 @@ func registerDerived(mux *http.ServeMux, c *Cohort) {
 				badRequest(w, "invalid category or amount")
 				return
 			}
-			out[cat] = c.percentile(cat, v)
+			out[cat] = c.percentile(cat, float64(v))
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"month": req.Month, "cohort_size": c.CohortSize, "percentiles": out})
 	})
@@ -106,8 +117,8 @@ func registerDerived(mux *http.ServeMux, c *Cohort) {
 
 // clippedTotals sums spending per category for a month, clipping each transaction to
 // its category bound, exactly as the client does before adding noise.
-func (c *Cohort) clippedTotals(txns []Txn, month string) map[string]int64 {
-	out := map[string]int64{}
+func (c *Cohort) clippedTotals(txns []Txn, month string) map[string]float64 {
+	out := map[string]float64{}
 	for _, cat := range c.Categories {
 		out[cat] = 0
 	}
@@ -115,9 +126,9 @@ func (c *Cohort) clippedTotals(txns []Txn, month string) map[string]int64 {
 		if t.Amount >= 0 || !strings.HasPrefix(t.Date, month) || !c.known(t.Category) {
 			continue
 		}
-		v := int64(-t.Amount)
-		if v > c.Clips[t.Category] {
-			v = c.Clips[t.Category]
+		v := -t.Amount
+		if clip := float64(c.Clips[t.Category]); v > clip {
+			v = clip
 		}
 		out[t.Category] += v
 	}

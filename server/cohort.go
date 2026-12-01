@@ -34,12 +34,14 @@ func (c *Cohort) known(category string) bool {
 }
 
 // percentile returns where value sits in the category's cohort distribution, 0 to 100.
-func (c *Cohort) percentile(category string, value int64) int {
+// The value is exact (not rounded to whole rupees) so it agrees with the browser's
+// shared/cohort.ts, which a test checks against this code on real data.
+func (c *Cohort) percentile(category string, value float64) int {
 	p := c.Percentiles[category]
 	if len(p) == 0 {
 		return 0
 	}
-	n := sort.Search(len(p), func(i int) bool { return p[i] > value })
+	n := sort.Search(len(p), func(i int) bool { return float64(p[i]) > value })
 	if n == 0 {
 		return 0
 	}

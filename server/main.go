@@ -66,6 +66,7 @@ func newMux(rec *Recorder) http.Handler {
 	mux.HandleFunc("GET /v1/debug/stream", rec.handleStream)
 	registerNaive(mux, cohort)
 	registerDerived(mux, cohort)
+	registerPublic(mux)
 	return rec.Middleware(mux)
 }
 
