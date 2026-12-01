@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+import { decide, LEVELS, RULE_IDS, type PolicyInput } from '@shared/policy.ts';
+import { OPERATIONS, type OperationId } from '@shared/registry.ts';
+import type { PrivacyLevel } from '@shared/types.ts';
+
+const base = (op: OperationId, over: Partial<PolicyInput> = {}): PolicyInput => ({
+  op, online: true, level: 'balanced', budget: { spent: 0, limit: 20 }, ...over,
+});
+
+describe('decisions for each operation (balanced, online)', () => {
+  it.each([
+    ['insights', 'LOCAL', 'local-computable'],
+    ['search', 'LOCAL', 'local-computable'],
+    ['export', 'LOCAL', 'local-computable'],
+    ['summary', 'HYBRID', 'summary-hybrid'],
+    ['benchmark', 'REMOTE_DERIVED', 'benchmark-derived'],
+    ['share', 'REMOTE_DERIVED', 'share-derived'],
+  ] as const)('%s -> %s via %s', (op, decision, rule) => {
+    const o = decide(base(op));
+    expect(o.decision).toBe(decision);
+    expect(o.ruleId).toBe(rule);
+    expect(o.reason.length).toBeGreaterThan(20);
+  });
+
+  it('keeps anything computable on the device local, whatever the level', () => {
+    for (const level of ['strict', 'balanced', 'open'] as PrivacyLevel[]) {
+      for (const op of ['insights', 'search', 'export'] as const) {
+        expect(decide(base(op, { level })).decision).toBe('LOCAL');
+      }
+    }
+  });
+
+  it('never marks a local operation as sending anything', () => {
+    const o = decide(base('insights'));
+    expect(Object.values(o.actions).every((a) => a === 'keep')).toBe(true);
+    expect(o.budgetCost).toBe(0);
+  });
+});
+
+describe('connectivity', () => {
+  it('writes the summary locally when offline', () => {
+    const o = decide(base('summary', { online: false }));
+    expect(o.decision).toBe('LOCAL');
+    expect(o.ruleId).toBe('summary-offline-local');
+  });
+  it('queues server-bound work when offline', () => {
+    for (const op of ['benchmark', 'share'] as const) {
+      const o = decide(base(op, { online: false }));
+      expect(o).toMatchObject({ decision: 'REMOTE_DERIVED', queued: true, ruleId: 'offline-queue' });
+    }
+  });
+  it('does not queue local operations', () => {
+    expect(decide(base('search', { online: false })).queued).toBe(false);
+  });
+});
+
+describe('privacy level', () => {
+  it('keeps free text on the device in strict mode', () => {
+    expect(decide(base('summary', { level: 'strict' }))).toMatchObject({ decision: 'LOCAL', ruleId: 'summary-strict-local' });
+  });
+  it('gets stricter parameters as the level rises', () => {
+    expect(LEVELS.strict.epsilon).toBeLessThan(LEVELS.balanced.epsilon);
+    expect(LEVELS.balanced.epsilon).toBeLessThan(LEVELS.open.epsilon);
+    expect(LEVELS.strict.k).toBeGreaterThan(LEVELS.open.k);
+    expect(LEVELS.strict.pinDigits).toBeLessThan(LEVELS.open.pinDigits);
+  });
+  it('carries the level parameters in the outcome', () => {
+    expect(decide(base('benchmark', { level: 'strict' })).params).toEqual(LEVELS.strict);
+  });
+});
+
+describe('privacy budget', () => {
+  it('blocks a noisy release that would exceed the budget', () => {
+    const o = decide(base('benchmark', { budget: { spent: 18, limit: 20 } }));
+    expect(o).toMatchObject({ decision: 'BLOCK', ruleId: 'budget-exhausted', budgetCost: 0 });
+    expect(Object.values(o.actions).every((a) => a === 'drop')).toBe(true);
+  });
+  it('charges epsilon for a fresh release and nothing for a cached one', () => {
+    expect(decide(base('benchmark')).budgetCost).toBe(LEVELS.balanced.epsilon);
+    expect(decide(base('benchmark', { alreadyReleased: true })).budgetCost).toBe(0);
+  });
+  it('lets a cached release through even when the budget is spent', () => {
+    const o = decide(base('benchmark', { budget: { spent: 20, limit: 20 }, alreadyReleased: true }));
+    expect(o.decision).toBe('REMOTE_DERIVED');
+  });
+  it('does not charge operations that release no noised aggregate', () => {
+    expect(decide(base('summary')).budgetCost).toBe(0);
+    expect(decide(base('share')).budgetCost).toBe(0);
+  });
+});
+
+describe('field actions', () => {
+  it('drops direct identifiers and generalises quasi-identifiers in a share by default', () => {
+    const a = decide(base('share')).actions;
+    expect(a['profile.pan']).toBe('drop');
+    expect(a['profile.full_name']).toBe('drop');
+    expect(a['profile.dob']).toBe('generalise');
+    expect(a['profile.pin']).toBe('generalise');
+    expect(a['profile.monthly_income']).toBe('generalise');
+  });
+  it('shares a field exactly only when the user chose that', () => {
+    const o = decide(base('share', { consent: { 'profile.pan': 'exact', 'profile.full_name': 'exact' } }));
+    expect(o.actions['profile.pan']).toBe('keep');
+    expect(o.actions['profile.full_name']).toBe('keep');
+    expect(o.actions['profile.dob']).toBe('generalise');
+  });
+  it('honours a withheld choice and tokenises a generalised direct identifier', () => {
+    const o = decide(base('share', { consent: { 'profile.dob': 'withheld', 'profile.full_name': 'generalised' } }));
+    expect(o.actions['profile.dob']).toBe('drop');
+    expect(o.actions['profile.full_name']).toBe('tokenise');
+  });
+  it('masks free text in the summary and noises aggregated amounts in the benchmark', () => {
+    expect(decide(base('summary')).actions['txn.narration']).toBe('mask_text');
+    expect(decide(base('benchmark')).actions['txn.amount']).toBe('noise');
+  });
+  it('covers every field the operation reads', () => {
+    for (const op of Object.keys(OPERATIONS) as OperationId[]) {
+      expect(Object.keys(decide(base(op)).actions).sort()).toEqual([...OPERATIONS[op].fields].sort());
+    }
+  });
+});
+
+describe('properties', () => {
+  it('is deterministic', () => {
+    const i = base('share', { consent: { 'profile.pan': 'exact' } });
+    expect(decide(i)).toEqual(decide(i));
+  });
+  it('always answers with a known rule, a decision and a reason', () => {
+    for (const op of Object.keys(OPERATIONS) as OperationId[]) {
+      for (const level of ['strict', 'balanced', 'open'] as PrivacyLevel[]) {
+        for (const online of [true, false]) {
+          for (const spent of [0, 19, 25]) {
+            const o = decide({ op, online, level, budget: { spent, limit: 20 } });
+            expect([...RULE_IDS, 'fail-closed']).toContain(o.ruleId);
+            expect(['LOCAL', 'REMOTE_DERIVED', 'HYBRID', 'BLOCK']).toContain(o.decision);
+            expect(o.reason).not.toBe('');
+          }
+        }
+      }
+    }
+  });
+  it('fails closed for an operation that is not registered', () => {
+    const o = decide({ op: 'nonsense' as OperationId, online: true, level: 'balanced', budget: { spent: 0, limit: 20 } });
+    expect(o).toMatchObject({ decision: 'BLOCK', ruleId: 'fail-closed', queued: false, budgetCost: 0, actions: {} });
+  });
+  it('falls back to the strictest parameters for an unknown level', () => {
+    const o = decide({ op: 'benchmark', online: true, level: 'bogus' as PrivacyLevel, budget: { spent: 0, limit: 20 } });
+    expect(o.params).toEqual(LEVELS.strict);
+  });
+});

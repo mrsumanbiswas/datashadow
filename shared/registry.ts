@@ -36,7 +36,7 @@ export const FIELDS: Record<string, FieldSpec> = {
 
 export type FieldId = keyof typeof FIELDS;
 
-export type OperationId = 'insights' | 'search' | 'summary' | 'share' | 'export';
+export type OperationId = 'insights' | 'search' | 'summary' | 'share' | 'export' | 'benchmark';
 
 export type ComputeKind = 'aggregate' | 'search' | 'text' | 'document' | 'export';
 
@@ -49,6 +49,12 @@ export interface OperationSpec {
   fields: FieldId[];
   /** False means the operation can only ever run in the browser. */
   remoteCapable: boolean;
+  /**
+   * True when the work needs something only the server holds (cohort statistics, a
+   * text-generation service, delivery to another party). Everything else is computable
+   * on the device, so sending data for it would add risk and no benefit.
+   */
+  needsRemote: boolean;
   /** Raw-data endpoint used by the naive baseline. */
   naivePath: string;
 }
@@ -61,6 +67,7 @@ export const OPERATIONS: Record<OperationId, OperationSpec> = {
     compute: 'aggregate',
     fields: ['txn.date', 'txn.amount', 'txn.category'],
     remoteCapable: true,
+    needsRemote: false,
     naivePath: '/v1/naive/insights',
   },
   search: {
@@ -70,6 +77,7 @@ export const OPERATIONS: Record<OperationId, OperationSpec> = {
     compute: 'search',
     fields: ['txn.date', 'txn.amount', 'txn.category', 'txn.narration'],
     remoteCapable: false,
+    needsRemote: false,
     naivePath: '/v1/naive/search',
   },
   summary: {
@@ -79,6 +87,7 @@ export const OPERATIONS: Record<OperationId, OperationSpec> = {
     compute: 'text',
     fields: ['txn.date', 'txn.amount', 'txn.category', 'txn.narration'],
     remoteCapable: true,
+    needsRemote: true,
     naivePath: '/v1/naive/summary',
   },
   share: {
@@ -91,6 +100,7 @@ export const OPERATIONS: Record<OperationId, OperationSpec> = {
       'profile.monthly_income', 'txn.date', 'txn.amount', 'txn.category',
     ],
     remoteCapable: true,
+    needsRemote: true,
     naivePath: '/v1/naive/share',
   },
   export: {
@@ -100,7 +110,18 @@ export const OPERATIONS: Record<OperationId, OperationSpec> = {
     compute: 'export',
     fields: ['txn.date', 'txn.amount', 'txn.category', 'txn.narration'],
     remoteCapable: false,
+    needsRemote: false,
     naivePath: '/v1/naive/export',
+  },
+  benchmark: {
+    id: 'benchmark',
+    label: 'Peer benchmark',
+    description: 'How your spending compares with similar users.',
+    compute: 'aggregate',
+    fields: ['txn.date', 'txn.amount', 'txn.category'],
+    remoteCapable: true,
+    needsRemote: true,
+    naivePath: '/v1/naive/benchmark',
   },
 };
 
