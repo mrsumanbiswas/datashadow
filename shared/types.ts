@@ -13,7 +13,7 @@ export type PrivacyLevel = 'strict' | 'balanced' | 'open';
 /** `naive` sends raw data and skips every transform; it exists to be measured against. */
 export type PolicyMode = 'protected' | 'naive';
 
-export type SpanLabel = 'PERSON' | 'UPI_ID' | 'PHONE' | 'PAN' | 'ACCOUNT';
+export type SpanLabel = 'PERSON' | 'UPI_ID' | 'PHONE' | 'PAN' | 'ACCOUNT' | 'EMAIL' | 'AADHAAR' | 'CARD';
 
 export interface Span {
   start: number;
