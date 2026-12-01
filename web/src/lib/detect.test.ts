@@ -112,3 +112,18 @@ describe('recall and precision on the demo vault', () => {
     expect(names.flatMap((n) => detect(n).filter((d) => d.kind !== 'UPI_ID'))).toEqual([]);
   });
 });
+
+describe('shared identifier vectors (also run by the Go firewall tests)', async () => {
+  const vectors = (await import('../../../shared/identifier-vectors.json')).default as {
+    flag: { name: string; text: string; kind: DetectionKind }[];
+    pass: { name: string; text: string }[];
+  };
+  const enforced = new Set<DetectionKind>(['AADHAAR', 'CARD', 'PHONE', 'PAN', 'EMAIL', 'UPI_ID']);
+
+  it.each(vectors.flag)('flags: $name', ({ text, kind }) => {
+    expect(detect(text).map((d) => d.kind)).toContain(kind);
+  });
+  it.each(vectors.pass)('passes: $name', ({ text }) => {
+    expect(detect(text).filter((d) => enforced.has(d.kind))).toEqual([]);
+  });
+});

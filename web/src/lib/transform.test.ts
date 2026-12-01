@@ -195,3 +195,14 @@ describe('privacy budget tracker', () => {
     expect(b.release('a', 5, () => 'other')).toBe('x');
   });
 });
+
+describe('client and server agree on the public constants', () => {
+  it('uses the same categories and clip bounds as the server cohort file', async () => {
+    const cohort = (await import('../../../server/cohort.json')).default as {
+      categories: string[]; clips: Record<string, number>; percentiles: Record<string, number[]>;
+    };
+    expect([...CATEGORIES]).toEqual(cohort.categories);
+    expect(CLIPS).toEqual(cohort.clips);
+    for (const c of CATEGORIES) expect(cohort.percentiles[c]).toHaveLength(101);
+  });
+});

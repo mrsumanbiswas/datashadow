@@ -54,13 +54,18 @@ func cors(origin string, next http.Handler) http.Handler {
 }
 
 func newMux(rec *Recorder) http.Handler {
+	cohort, err := loadCohort()
+	if err != nil {
+		log.Fatalf("cohort data: %v", err)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 	mux.HandleFunc("GET /v1/debug/entries", rec.handleEntries)
 	mux.HandleFunc("GET /v1/debug/stream", rec.handleStream)
-	registerNaive(mux)
+	registerNaive(mux, cohort)
+	registerDerived(mux, cohort)
 	return rec.Middleware(mux)
 }
 

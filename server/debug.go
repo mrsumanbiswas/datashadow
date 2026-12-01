@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 )
@@ -24,13 +25,17 @@ var sessionRe = regexp.MustCompile(`^[A-Za-z0-9-]{16,64}$`)
 
 // Entry is one request exactly as the server received it.
 type Entry struct {
-	ID        int             `json:"id"`
-	Time      time.Time       `json:"time"`
-	Method    string          `json:"method"`
-	Path      string          `json:"path"`
-	Bytes     int             `json:"bytes"`
-	Truncated bool            `json:"truncated"`
-	Body      json.RawMessage `json:"body"`
+	ID        int       `json:"id"`
+	Time      time.Time `json:"time"`
+	Method    string    `json:"method"`
+	Path      string    `json:"path"`
+	Bytes     int       `json:"bytes"`
+	Truncated bool      `json:"truncated"`
+	// Verdict is the firewall's answer: ACCEPTED, REJECTED, or NO_FIREWALL for the
+	// naive endpoints, which have none by design. Findings lists kinds, never values.
+	Verdict  string          `json:"verdict"`
+	Findings []string        `json:"findings,omitempty"`
+	Body     json.RawMessage `json:"body"`
 }
 
 type subscriber struct {
@@ -105,12 +110,23 @@ func (r *Recorder) unsubscribe(s *subscriber) {
 	r.mu.Unlock()
 }
 
-// Middleware records the body of each POST that carries a valid session header.
-// Requests without one are served normally but not recorded.
+// firewallVerdict applies the privacy firewall to derived endpoints only.
+func firewallVerdict(path, body string) (string, []string) {
+	if !strings.HasPrefix(path, "/v1/derived/") {
+		return "NO_FIREWALL", nil
+	}
+	if kinds := firewallKinds(FindIdentifiers(body)); len(kinds) > 0 {
+		return "REJECTED", kinds
+	}
+	return "ACCEPTED", nil
+}
+
+// Middleware runs the firewall on derived endpoints and records the body of each POST
+// that carries a valid session header. Requests without a session are still checked by
+// the firewall, but are not recorded.
 func (r *Recorder) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		session := req.Header.Get(sessionHeader)
-		if req.Method != http.MethodPost || req.Body == nil || !sessionRe.MatchString(session) {
+		if req.Method != http.MethodPost || req.Body == nil {
 			next.ServeHTTP(w, req)
 			return
 		}
@@ -120,17 +136,28 @@ func (r *Recorder) Middleware(next http.Handler) http.Handler {
 			return
 		}
 		req.Body = io.NopCloser(bytes.NewReader(body))
-		e := Entry{Time: time.Now().UTC(), Method: req.Method, Path: req.URL.Path, Bytes: len(body)}
-		switch {
-		case len(body) > maxBodyStore:
-			e.Truncated, e.Body = true, json.RawMessage("null")
-		case json.Valid(body):
-			e.Body = json.RawMessage(body)
-		default:
-			quoted, _ := json.Marshal(string(body))
-			e.Body = json.RawMessage(quoted)
+		verdict, kinds := firewallVerdict(req.URL.Path, string(body))
+
+		if session := req.Header.Get(sessionHeader); sessionRe.MatchString(session) {
+			e := Entry{Time: time.Now().UTC(), Method: req.Method, Path: req.URL.Path, Bytes: len(body), Verdict: verdict, Findings: kinds}
+			switch {
+			case len(body) > maxBodyStore:
+				e.Truncated, e.Body = true, json.RawMessage("null")
+			case json.Valid(body):
+				e.Body = json.RawMessage(body)
+			default:
+				quoted, _ := json.Marshal(string(body))
+				e.Body = json.RawMessage(quoted)
+			}
+			r.add(session, e)
 		}
-		r.add(session, e)
+		if verdict == "REJECTED" {
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]any{
+				"error":    "the request still contains identifiers and was not processed",
+				"findings": kinds,
+			})
+			return
+		}
 		next.ServeHTTP(w, req)
 	})
 }

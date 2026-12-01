@@ -19,7 +19,7 @@ type shareRequest struct {
 	Transactions []Txn   `json:"transactions"`
 }
 
-func registerNaive(mux *http.ServeMux) {
+func registerNaive(mux *http.ServeMux, c *Cohort) {
 	mux.HandleFunc("POST /v1/naive/insights", func(w http.ResponseWriter, r *http.Request) {
 		var req txnsRequest
 		if !decode(w, r, &req) {
@@ -60,5 +60,18 @@ func registerNaive(mux *http.ServeMux) {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"csv": csv})
+	})
+	mux.HandleFunc("POST /v1/naive/benchmark", func(w http.ResponseWriter, r *http.Request) {
+		var req txnsRequest
+		if !decode(w, r, &req) {
+			return
+		}
+		month := latestMonth(req.Transactions)
+		totals := c.clippedTotals(req.Transactions, month)
+		pct := map[string]int{}
+		for cat, v := range totals {
+			pct[cat] = c.percentile(cat, v)
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"month": month, "cohort_size": c.CohortSize, "percentiles": pct})
 	})
 }

@@ -1,0 +1,34 @@
+{
+  "note": "Shared by the TypeScript detector tests and the Go firewall tests so the two implementations cannot drift. Only kinds the firewall enforces are listed: AADHAAR, CARD, PHONE, PAN, EMAIL, UPI_ID.",
+  "flag": [
+    { "name": "aadhaar contiguous", "text": "id 234567890124", "kind": "AADHAAR" },
+    { "name": "aadhaar spaced", "text": "id 2345 6789 0124", "kind": "AADHAAR" },
+    { "name": "aadhaar dashed", "text": "id 2345-6789-0124", "kind": "AADHAAR" },
+    { "name": "card contiguous", "text": "card 4539578763621486", "kind": "CARD" },
+    { "name": "card spaced", "text": "card 4539 5787 6362 1486", "kind": "CARD" },
+    { "name": "phone plain", "text": "AIRTEL 9876543210 BILL", "kind": "PHONE" },
+    { "name": "phone spaced", "text": "call 98765 43210", "kind": "PHONE" },
+    { "name": "phone with +91", "text": "call +91 98765 43210", "kind": "PHONE" },
+    { "name": "phone with leading zero", "text": "call 09876543210", "kind": "PHONE" },
+    { "name": "phone inside a bank line", "text": "IMPS-412345678901-9876543210-SBIN0001234-RENT", "kind": "PHONE" },
+    { "name": "PAN upper case", "text": "PAN ABCPD1234E KYC", "kind": "PAN" },
+    { "name": "PAN lower case", "text": "pan abcpd1234e", "kind": "PAN" },
+    { "name": "email", "text": "refund to suman.b@example.com", "kind": "EMAIL" },
+    { "name": "upi id", "text": "UPI/ARJUN/arjun@okaxis/1", "kind": "UPI_ID" },
+    { "name": "upi id in a hyphenated line", "text": "UPI-RAHUL KUMAR-RAHULK@YBL-YESB0YBLUPI-1", "kind": "UPI_ID" }
+  ],
+  "pass": [
+    { "name": "placeholder phone", "text": "AIRTEL [PHONE_1] BILL" },
+    { "name": "placeholder upi and person", "text": "UPI/[PERSON_1]/[UPI_ID_1]/1" },
+    { "name": "letters-only token", "text": "tok_abcdefghij" },
+    { "name": "amount band", "text": "2k-5k" },
+    { "name": "month", "text": "2026-11" },
+    { "name": "small amounts", "text": "{\"Rent\":38000,\"Groceries\":2150}" },
+    { "name": "category names", "text": "Food delivery Groceries Utilities" },
+    { "name": "order reference", "text": "ZOMATO ORDER 9981" },
+    { "name": "aadhaar-shaped number with a bad checksum", "text": "ref 234567890125" },
+    { "name": "masked card", "text": "ATW-512345XXXXXX1234-KOCHI" },
+    { "name": "percentile list", "text": "{\"Groceries\":62,\"Rent\":48}" },
+    { "name": "ifsc alone is not enforced", "text": "IFSC HDFC0001234" }
+  ]
+}
