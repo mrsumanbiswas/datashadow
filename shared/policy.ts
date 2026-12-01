@@ -25,12 +25,22 @@ export interface LevelParams {
   k: number;
 }
 
-/** Provisional: epsilon values are set from the measured privacy-utility curve. */
+/**
+ * Epsilon comes from eval/results/curve.json. Against an attacker who already knows a
+ * person's exact spending pattern, a noised vector is re-linked 6% of the time at
+ * epsilon 1, 32% at 2 and 91% at 5, while the benchmark's percentile error falls from
+ * 20 points to 13 to 6. There is no setting that is both private and accurate, which is
+ * why the benchmark downloads public data instead of uploading a vector whenever it can.
+ * These values only apply to the upload fallback.
+ */
 export const LEVELS: Record<PrivacyLevel, LevelParams> = {
-  strict: { epsilon: 2, pinDigits: 2, dob: 'decade', amountBand: 'coarse', k: 10 },
-  balanced: { epsilon: 5, pinDigits: 3, dob: 'decade', amountBand: 'medium', k: 5 },
-  open: { epsilon: 10, pinDigits: 4, dob: 'year', amountBand: 'fine', k: 3 },
+  strict: { epsilon: 1, pinDigits: 2, dob: 'decade', amountBand: 'coarse', k: 10 },
+  balanced: { epsilon: 2, pinDigits: 3, dob: 'decade', amountBand: 'medium', k: 5 },
+  open: { epsilon: 5, pinDigits: 4, dob: 'year', amountBand: 'fine', k: 3 },
 };
+
+/** Public server data up to this size is downloaded and used on the device. */
+export const DOWNLOAD_LIMIT_BYTES = 64 * 1024;
 
 export interface PolicyInput {
   op: OperationId;
@@ -40,6 +50,10 @@ export interface PolicyInput {
   budget: { spent: number; limit: number };
   /** True when this release was already made and is served from cache, so it costs nothing. */
   alreadyReleased?: boolean;
+  /** True when the public data this operation needs has already been downloaded. */
+  dataCached?: boolean;
+  /** Overrides the registry's size of the public data (used to test the large-data path). */
+  publicDataBytes?: number;
   consent?: Partial<Record<string, Disclosure>>;
 }
 
@@ -53,11 +67,15 @@ export interface PolicyOutcome {
   params: LevelParams;
   /** Epsilon this decision will spend if it is carried out. */
   budgetCost: number;
+  /** True when the device must first download public data from the server. */
+  fetchesPublicData: boolean;
 }
 
 interface Ctx extends PolicyInput {
   params: LevelParams;
   cost: number;
+  /** The server's data for this operation is public and small enough to download. */
+  downloadable: boolean;
 }
 
 interface Verdict {
@@ -98,6 +116,14 @@ const RULES: Rule[] = [
     verdict: () => ({ decision: 'LOCAL', reason: "You are offline, so the summary is written on this device instead." }),
   },
   {
+    id: 'download-cached',
+    applies: (c) => c.downloadable && !!c.dataCached,
+    verdict: () => ({
+      decision: 'LOCAL',
+      reason: 'The public statistics it needs are already on this device, so it is computed here and nothing is sent.',
+    }),
+  },
+  {
     id: 'offline-queue',
     applies: (c) => !c.online,
     verdict: () => ({
@@ -120,11 +146,19 @@ const RULES: Rule[] = [
     }),
   },
   {
+    id: 'download-instead',
+    applies: (c) => c.downloadable,
+    verdict: (c) => ({
+      decision: 'LOCAL',
+      reason: `The server only holds aggregate public statistics (about ${Math.round((c.publicDataBytes ?? OPERATIONS[c.op].publicDataBytes ?? 0) / 1000)} KB). They are downloaded and compared on this device, so nothing about you is sent.`,
+    }),
+  },
+  {
     id: 'benchmark-derived',
     applies: (c) => c.op === 'benchmark',
     verdict: (c) => ({
       decision: 'REMOTE_DERIVED',
-      reason: `The comparison needs the server's cohort data, so only noised category totals leave (epsilon ${c.params.epsilon}).`,
+      reason: `The comparison data is too large to download, so only noised category totals leave (epsilon ${c.params.epsilon}). Noise does not make this safe against someone who knows your pattern.`,
     }),
   },
   {
@@ -167,17 +201,19 @@ export function decide(input: PolicyInput): PolicyOutcome {
     return {
       decision: 'BLOCK', queued: false, ruleId: 'fail-closed',
       reason: 'This operation is not registered, so nothing is sent.',
-      actions: {}, params, budgetCost: 0,
+      actions: {}, params, budgetCost: 0, fetchesPublicData: false,
     };
   }
-  const cost = SPENDS_BUDGET.has(input.op) && !input.alreadyReleased ? params.epsilon : 0;
-  const ctx: Ctx = { ...input, params, cost };
+  const publicBytes = input.publicDataBytes ?? OPERATIONS[input.op].publicDataBytes;
+  const downloadable = publicBytes !== undefined && publicBytes <= DOWNLOAD_LIMIT_BYTES;
+  const cost = SPENDS_BUDGET.has(input.op) && !downloadable && !input.alreadyReleased ? params.epsilon : 0;
+  const ctx: Ctx = { ...input, params, cost, downloadable };
   const rule = RULES.find((r) => r.applies(ctx));
   if (!rule) {
     return {
       decision: 'BLOCK', queued: false, ruleId: 'fail-closed',
       reason: 'No rule allows this operation, so nothing is sent.',
-      actions: actionsFor(ctx, 'BLOCK'), params, budgetCost: 0,
+      actions: actionsFor(ctx, 'BLOCK'), params, budgetCost: 0, fetchesPublicData: false,
     };
   }
   const v = rule.verdict(ctx);
@@ -185,6 +221,7 @@ export function decide(input: PolicyInput): PolicyOutcome {
   return {
     decision: v.decision, queued: v.queued ?? false, ruleId: rule.id, reason: v.reason,
     actions: actionsFor(ctx, v.decision), params, budgetCost: spends ? cost : 0,
+    fetchesPublicData: v.decision === 'LOCAL' && ctx.downloadable && !input.dataCached && v.queued !== true,
   };
 }
 

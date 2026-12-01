@@ -55,6 +55,11 @@ export interface OperationSpec {
    * on the device, so sending data for it would add risk and no benefit.
    */
   needsRemote: boolean;
+  /**
+   * When the server-held data is aggregate and public, its size. If it is small enough the
+   * policy downloads it and computes on the device instead of uploading anything.
+   */
+  publicDataBytes?: number;
   /** Raw-data endpoint used by the naive baseline. */
   naivePath: string;
 }
@@ -121,6 +126,8 @@ export const OPERATIONS: Record<OperationId, OperationSpec> = {
     fields: ['txn.date', 'txn.amount', 'txn.category'],
     remoteCapable: true,
     needsRemote: true,
+    // The cohort table is about 5 KB of aggregate statistics, small enough to download.
+    publicDataBytes: 5000,
     naivePath: '/v1/naive/benchmark',
   },
 };

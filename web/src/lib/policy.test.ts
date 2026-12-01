@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decide, LEVELS, RULE_IDS, type PolicyInput } from '@shared/policy.ts';
+import { decide, DOWNLOAD_LIMIT_BYTES, LEVELS, RULE_IDS, type PolicyInput } from '@shared/policy.ts';
 import { OPERATIONS, type OperationId } from '@shared/registry.ts';
 import type { PrivacyLevel } from '@shared/types.ts';
 
@@ -7,13 +7,16 @@ const base = (op: OperationId, over: Partial<PolicyInput> = {}): PolicyInput => 
   op, online: true, level: 'balanced', budget: { spent: 0, limit: 20 }, ...over,
 });
 
+/** A benchmark whose server data is too large to download, so it must upload a derived vector. */
+const LARGE = { publicDataBytes: 10_000_000 };
+
 describe('decisions for each operation (balanced, online)', () => {
   it.each([
     ['insights', 'LOCAL', 'local-computable'],
     ['search', 'LOCAL', 'local-computable'],
     ['export', 'LOCAL', 'local-computable'],
     ['summary', 'HYBRID', 'summary-hybrid'],
-    ['benchmark', 'REMOTE_DERIVED', 'benchmark-derived'],
+    ['benchmark', 'LOCAL', 'download-instead'],
     ['share', 'REMOTE_DERIVED', 'share-derived'],
   ] as const)('%s -> %s via %s', (op, decision, rule) => {
     const o = decide(base(op));
@@ -34,6 +37,36 @@ describe('decisions for each operation (balanced, online)', () => {
     const o = decide(base('insights'));
     expect(Object.values(o.actions).every((a) => a === 'keep')).toBe(true);
     expect(o.budgetCost).toBe(0);
+  });
+});
+
+describe('download instead of upload', () => {
+  it('downloads small public data and computes on the device, sending nothing about the user', () => {
+    const o = decide(base('benchmark'));
+    expect(o).toMatchObject({ decision: 'LOCAL', ruleId: 'download-instead', fetchesPublicData: true, budgetCost: 0 });
+    expect(Object.values(o.actions).every((a) => a === 'keep')).toBe(true);
+  });
+  it('does not download twice', () => {
+    expect(decide(base('benchmark', { dataCached: true }))).toMatchObject({ decision: 'LOCAL', ruleId: 'download-cached', fetchesPublicData: false });
+  });
+  it('still works offline once the data is on the device', () => {
+    expect(decide(base('benchmark', { online: false, dataCached: true }))).toMatchObject({ decision: 'LOCAL', queued: false });
+  });
+  it('queues when offline and the data is not yet on the device', () => {
+    expect(decide(base('benchmark', { online: false }))).toMatchObject({ decision: 'REMOTE_DERIVED', queued: true, ruleId: 'offline-queue' });
+  });
+  it('uploads a derived vector only when the data is too large to download', () => {
+    const o = decide(base('benchmark', LARGE));
+    expect(o).toMatchObject({ decision: 'REMOTE_DERIVED', ruleId: 'benchmark-derived', fetchesPublicData: false });
+    expect(o.budgetCost).toBe(LEVELS.balanced.epsilon);
+  });
+  it('switches at the size limit', () => {
+    expect(decide(base('benchmark', { publicDataBytes: DOWNLOAD_LIMIT_BYTES })).decision).toBe('LOCAL');
+    expect(decide(base('benchmark', { publicDataBytes: DOWNLOAD_LIMIT_BYTES + 1 })).decision).toBe('REMOTE_DERIVED');
+  });
+  it('never downloads for operations with no public data', () => {
+    expect(decide(base('summary')).fetchesPublicData).toBe(false);
+    expect(decide(base('share')).fetchesPublicData).toBe(false);
   });
 });
 
@@ -65,22 +98,25 @@ describe('privacy level', () => {
     expect(LEVELS.strict.pinDigits).toBeLessThan(LEVELS.open.pinDigits);
   });
   it('carries the level parameters in the outcome', () => {
-    expect(decide(base('benchmark', { level: 'strict' })).params).toEqual(LEVELS.strict);
+    expect(decide(base('benchmark', { level: 'strict', ...LARGE })).params).toEqual(LEVELS.strict);
   });
 });
 
 describe('privacy budget', () => {
   it('blocks a noisy release that would exceed the budget', () => {
-    const o = decide(base('benchmark', { budget: { spent: 18, limit: 20 } }));
+    const nearlyFull = { spent: 20 - LEVELS.balanced.epsilon + 1, limit: 20 }; // one unit too little room
+    const o = decide(base('benchmark', { ...LARGE, budget: nearlyFull }));
     expect(o).toMatchObject({ decision: 'BLOCK', ruleId: 'budget-exhausted', budgetCost: 0 });
+    // and exactly enough room is allowed
+    expect(decide(base('benchmark', { ...LARGE, budget: { spent: 20 - LEVELS.balanced.epsilon, limit: 20 } })).decision).toBe('REMOTE_DERIVED');
     expect(Object.values(o.actions).every((a) => a === 'drop')).toBe(true);
   });
   it('charges epsilon for a fresh release and nothing for a cached one', () => {
-    expect(decide(base('benchmark')).budgetCost).toBe(LEVELS.balanced.epsilon);
-    expect(decide(base('benchmark', { alreadyReleased: true })).budgetCost).toBe(0);
+    expect(decide(base('benchmark', LARGE)).budgetCost).toBe(LEVELS.balanced.epsilon);
+    expect(decide(base('benchmark', { ...LARGE, alreadyReleased: true })).budgetCost).toBe(0);
   });
   it('lets a cached release through even when the budget is spent', () => {
-    const o = decide(base('benchmark', { budget: { spent: 20, limit: 20 }, alreadyReleased: true }));
+    const o = decide(base('benchmark', { ...LARGE, budget: { spent: 20, limit: 20 }, alreadyReleased: true }));
     expect(o.decision).toBe('REMOTE_DERIVED');
   });
   it('does not charge operations that release no noised aggregate', () => {
@@ -111,7 +147,7 @@ describe('field actions', () => {
   });
   it('masks free text in the summary and noises aggregated amounts in the benchmark', () => {
     expect(decide(base('summary')).actions['txn.narration']).toBe('mask_text');
-    expect(decide(base('benchmark')).actions['txn.amount']).toBe('noise');
+    expect(decide(base('benchmark', LARGE)).actions['txn.amount']).toBe('noise');
   });
   it('covers every field the operation reads', () => {
     for (const op of Object.keys(OPERATIONS) as OperationId[]) {
@@ -144,7 +180,7 @@ describe('properties', () => {
     expect(o).toMatchObject({ decision: 'BLOCK', ruleId: 'fail-closed', queued: false, budgetCost: 0, actions: {} });
   });
   it('falls back to the strictest parameters for an unknown level', () => {
-    const o = decide({ op: 'benchmark', online: true, level: 'bogus' as PrivacyLevel, budget: { spent: 0, limit: 20 } });
+    const o = decide({ op: 'benchmark', online: true, level: 'bogus' as PrivacyLevel, budget: { spent: 0, limit: 20 }, ...LARGE });
     expect(o.params).toEqual(LEVELS.strict);
   });
 });
