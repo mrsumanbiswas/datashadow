@@ -1,0 +1,223 @@
+import { generaliseDob, generalisePin, amountBand, monthOf } from '@shared/transform.ts';
+import { bytesToLetters, lettersToBytes } from '@shared/letters.ts';
+import { INCOME_WIDTHS, incomeBandLabel, kOf, type Generalisation, type ReferenceTable } from '@shared/kanon.ts';
+import { decide, LEVELS, type Disclosure, type LevelParams, type PolicyOutcome } from '@shared/policy.ts';
+import type { DemoVault, PrivacyLevel, Txn } from '@shared/types.ts';
+
+/**
+ * Building a share. Fields the user shares exactly are encrypted in the browser for the
+ * recipient; fields shared generalised go in the clear, but only as bands; everything
+ * else is left out. The server relays the result and can read none of the exact values.
+ */
+
+export interface ShareRow {
+  id: string;
+  label: string;
+  /** Which choices make sense for this field. */
+  choices: Disclosure[];
+  /** Registry fields this row controls. */
+  fields: string[];
+}
+
+export const SHARE_ROWS: ShareRow[] = [
+  { id: 'name', label: 'Full name', choices: ['exact', 'withheld'], fields: ['profile.full_name'] },
+  { id: 'pan', label: 'PAN', choices: ['exact', 'withheld'], fields: ['profile.pan'] },
+  { id: 'aadhaar', label: 'Aadhaar', choices: ['exact', 'withheld'], fields: ['profile.aadhaar'] },
+  { id: 'phone', label: 'Mobile number', choices: ['exact', 'withheld'], fields: ['profile.phone'] },
+  { id: 'dob', label: 'Date of birth', choices: ['exact', 'generalised', 'withheld'], fields: ['profile.dob'] },
+  { id: 'pin', label: 'PIN code', choices: ['exact', 'generalised', 'withheld'], fields: ['profile.pin'] },
+  { id: 'income', label: 'Monthly income', choices: ['exact', 'generalised', 'withheld'], fields: ['profile.monthly_income'] },
+  { id: 'txns', label: 'Transactions', choices: ['generalised', 'withheld'], fields: ['txn.date', 'txn.amount', 'txn.category'] },
+];
+
+export type Choices = Record<string, Disclosure>;
+
+/** What the user starts with: identifiers needed for filing exact, the rest generalised. */
+export const DEFAULT_CHOICES: Choices = {
+  name: 'exact', pan: 'exact', aadhaar: 'withheld', phone: 'withheld',
+  dob: 'generalised', pin: 'generalised', income: 'generalised', txns: 'generalised',
+};
+
+/** The policy engine's view of the user's choices, keyed by registry field. */
+export function consentFor(choices: Choices): Record<string, Disclosure> {
+  const out: Record<string, Disclosure> = {};
+  for (const row of SHARE_ROWS) for (const f of row.fields) out[f] = choices[row.id] ?? 'withheld';
+  return out;
+}
+
+export interface ShareSettings {
+  choices: Choices;
+  incomeWidth: number;
+  level: LevelParams;
+}
+
+export interface ShareDraft {
+  /** Goes in the clear, as bands only. */
+  generalised: {
+    dob_band?: string;
+    pin_prefix?: string;
+    income_band?: string;
+    totals?: { m: string; spent: string }[];
+  };
+  /** Goes encrypted to the recipient. Label to exact value. */
+  exact: Record<string, string>;
+  /** What the server will be able to read, for the k-anonymity count. */
+  combo: Generalisation;
+  withheld: string[];
+}
+
+const LAST_MONTHS = 3;
+
+function monthlyTotals(txns: Txn[]): { m: string; spent: string }[] {
+  const byMonth = new Map<string, number>();
+  for (const t of txns) if (t.amount < 0) byMonth.set(monthOf(t.date), (byMonth.get(monthOf(t.date)) ?? 0) + -t.amount);
+  return [...byMonth].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-LAST_MONTHS)
+    .map(([m, v]) => ({ m, spent: amountBand(v, 'medium').label }));
+}
+
+export function draftShare(vault: DemoVault, s: ShareSettings): ShareDraft {
+  const p = vault.person;
+  const draft: ShareDraft = { generalised: {}, exact: {}, combo: {}, withheld: [] };
+  const exactValue: Record<string, string> = {
+    name: p.full_name, pan: p.pan, aadhaar: p.aadhaar, phone: p.phone, dob: p.dob, pin: p.pin, income: String(p.monthly_income),
+  };
+  for (const row of SHARE_ROWS) {
+    const choice = s.choices[row.id] ?? 'withheld';
+    if (choice === 'withheld') {
+      draft.withheld.push(row.label);
+    } else if (choice === 'exact') {
+      draft.exact[row.label] = exactValue[row.id]!;
+    } else if (row.id === 'dob') {
+      draft.generalised.dob_band = generaliseDob(p.dob, s.level.dob);
+      draft.combo.dob = s.level.dob;
+    } else if (row.id === 'pin') {
+      draft.generalised.pin_prefix = generalisePin(p.pin, s.level.pinDigits);
+      draft.combo.pinDigits = s.level.pinDigits;
+    } else if (row.id === 'income') {
+      draft.generalised.income_band = incomeBandLabel(p.monthly_income, s.incomeWidth);
+      draft.combo.incomeWidth = s.incomeWidth;
+    } else if (row.id === 'txns') {
+      draft.generalised.totals = monthlyTotals(vault.transactions);
+    }
+  }
+  return draft;
+}
+
+/** How many people match what the server will be able to read. */
+export function kForDraft(vault: DemoVault, draft: ShareDraft, table: ReferenceTable): number {
+  const p = vault.person;
+  return kOf(table, { dobYear: Number(p.dob.slice(0, 4)), pin: p.pin, income: p.monthly_income }, draft.combo);
+}
+
+// ----------------------------------------------------------------- encryption
+
+export interface SealedShare {
+  request: { generalised: ShareDraft['generalised']; ciphertext?: string; iv?: string };
+  /** The decryption key as letters. It goes in the link's fragment and nowhere else. */
+  keyLetters?: string;
+}
+
+export async function sealShare(draft: ShareDraft): Promise<SealedShare> {
+  if (Object.keys(draft.exact).length === 0) return { request: { generalised: draft.generalised } };
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new TextEncoder().encode(JSON.stringify(draft.exact));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data));
+  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', key));
+  return {
+    request: { generalised: draft.generalised, ciphertext: bytesToLetters(ct), iv: bytesToLetters(iv) },
+    keyLetters: bytesToLetters(raw),
+  };
+}
+
+/** Decrypts the exact fields on the recipient's device. Throws if the key is wrong. */
+export async function openShare(payload: { ciphertext?: string; iv?: string }, keyLetters: string): Promise<Record<string, string>> {
+  if (!payload.ciphertext || !payload.iv) return {};
+  const key = await crypto.subtle.importKey('raw', lettersToBytes(keyLetters) as BufferSource, 'AES-GCM', false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: lettersToBytes(payload.iv) as BufferSource }, key, lettersToBytes(payload.ciphertext) as BufferSource,
+  );
+  return JSON.parse(new TextDecoder().decode(plain)) as Record<string, string>;
+}
+
+// ------------------------------------------------------------------ evaluation
+
+const DEFAULT_WIDTH: Record<PrivacyLevel, number> = { strict: 25000, balanced: 10000, open: 5000 };
+
+export type Widening = 'income' | 'pin' | 'dob';
+
+/**
+ * The ways the user can make the shared details vaguer, in the order they are offered:
+ * a wider income band first, then a shorter PIN prefix, then a birth decade. Only
+ * attributes that are currently shared generalised take part.
+ */
+export function wideningPlan(level: PrivacyLevel, choices: Choices): Widening[] {
+  const plan: Widening[] = [];
+  const start = INCOME_WIDTHS.indexOf(DEFAULT_WIDTH[level] as (typeof INCOME_WIDTHS)[number]);
+  if (choices.income === 'generalised') for (let i = start; i < INCOME_WIDTHS.length - 1; i++) plan.push('income');
+  if (choices.pin === 'generalised') for (let d = LEVELS[level].pinDigits; d > 2; d--) plan.push('pin');
+  if (choices.dob === 'generalised' && LEVELS[level].dob === 'year') plan.push('dob');
+  return plan;
+}
+
+export const WIDENING_LABEL: Record<Widening, string> = {
+  income: 'Widen income band',
+  pin: 'Shorten PIN prefix',
+  dob: 'Use birth decade',
+};
+
+/** The generalisation after the first `steps` widenings. */
+export function applyWidening(level: PrivacyLevel, choices: Choices, steps: number): { incomeWidth: number; level: LevelParams } {
+  const plan = wideningPlan(level, choices).slice(0, steps);
+  const count = (w: Widening) => plan.filter((x) => x === w).length;
+  const start = INCOME_WIDTHS.indexOf(DEFAULT_WIDTH[level] as (typeof INCOME_WIDTHS)[number]);
+  const base = LEVELS[level];
+  return {
+    incomeWidth: INCOME_WIDTHS[Math.min(INCOME_WIDTHS.length - 1, start + count('income'))]!,
+    level: {
+      ...base,
+      pinDigits: (base.pinDigits - count('pin')) as LevelParams['pinDigits'],
+      dob: count('dob') > 0 ? 'decade' : base.dob,
+    },
+  };
+}
+
+export interface ShareState {
+  choices: Choices;
+  widenSteps: number;
+  acceptRisk: boolean;
+}
+
+export interface ShareEvaluation {
+  settings: ShareSettings;
+  draft: ShareDraft;
+  /** How many people match what the server can read, or null until the reference is loaded. */
+  k: number | null;
+  outcome: PolicyOutcome;
+  /** What the next widening would do, or null when there is nothing left to widen. */
+  nextWidening: Widening | null;
+}
+
+/** Everything the policy needs to decide about a share, used by the screen and by the send. */
+export function evaluateShare(
+  vault: DemoVault,
+  o: { share: ShareState; level: PrivacyLevel; online: boolean; budget: { spent: number; limit: number }; reference: ReferenceTable | null },
+): ShareEvaluation {
+  const widened = applyWidening(o.level, o.share.choices, o.share.widenSteps);
+  const settings: ShareSettings = { choices: o.share.choices, incomeWidth: widened.incomeWidth, level: widened.level };
+  const draft = draftShare(vault, settings);
+  const k = o.reference ? kForDraft(vault, draft, o.reference) : null;
+  const outcome = decide({
+    op: 'share', online: o.online, level: o.level, budget: o.budget,
+    consent: consentFor(o.share.choices), acceptRisk: o.share.acceptRisk,
+    ...(k !== null ? { k: { value: k, required: LEVELS[o.level].k } } : {}),
+  });
+  const plan = wideningPlan(o.level, o.share.choices);
+  return { settings, draft, k, outcome, nextWidening: plan[o.share.widenSteps] ?? null };
+}
+
+export function reportLink(id: string, keyLetters: string | undefined): string {
+  return `${location.origin}${location.pathname}#/report/${id}/${keyLetters ?? '-'}`;
+}
+
+export const REPORT_HASH = /^#\/report\/([a-p]{32})\/([a-p]{64}|-)$/;

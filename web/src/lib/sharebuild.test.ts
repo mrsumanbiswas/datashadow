@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest';
+import { detect } from '@shared/detect.ts';
+import { incomeBandLabel, type ReferenceTable } from '@shared/kanon.ts';
+import { scanPayload, sensitiveValuesOf } from '@shared/leak.ts';
+import { decide, LEVELS } from '@shared/policy.ts';
+import type { DemoVault } from '@shared/types.ts';
+import referenceJson from '../../../server/reference.json';
+import demo from '../../public/demo/suman.json';
+import { applyWidening, consentFor, DEFAULT_CHOICES, draftShare, evaluateShare, kForDraft, openShare, sealShare, SHARE_ROWS, wideningPlan, type ShareSettings } from '../ops/share.ts';
+
+const vault = demo as DemoVault;
+const table = referenceJson as ReferenceTable;
+const sensitive = sensitiveValuesOf(vault);
+const settings = (over: Partial<ShareSettings> = {}): ShareSettings => ({
+  choices: { ...DEFAULT_CHOICES }, incomeWidth: 10000, level: LEVELS.balanced, ...over,
+});
+
+describe('what a share contains', () => {
+  it('puts only bands in the clear and the exact fields in the encrypted part', () => {
+    const d = draftShare(vault, settings());
+    expect(d.generalised).toMatchObject({ dob_band: '1990s', pin_prefix: '682', income_band: '70k-80k' });
+    expect(d.generalised.totals).toHaveLength(3);
+    expect(Object.keys(d.exact).sort()).toEqual(['Full name', 'PAN']);
+    expect(d.withheld).toEqual(['Aadhaar', 'Mobile number']);
+  });
+  it('follows the privacy level for how coarse the bands are', () => {
+    expect(draftShare(vault, settings({ level: LEVELS.strict })).generalised).toMatchObject({ dob_band: '1990s', pin_prefix: '68' });
+    expect(draftShare(vault, settings({ level: LEVELS.open })).generalised).toMatchObject({ dob_band: '1998', pin_prefix: '6820' });
+  });
+  it('widens the income band when asked', () => {
+    expect(draftShare(vault, settings({ incomeWidth: 50000 })).generalised.income_band).toBe('50k-100k');
+  });
+  it('leaves out anything withheld, and encrypts anything shared exactly', () => {
+    const d = draftShare(vault, settings({ choices: { ...DEFAULT_CHOICES, name: 'withheld', pan: 'withheld', dob: 'exact', txns: 'withheld' } }));
+    expect(d.exact).toEqual({ 'Date of birth': '1998-03-14' });
+    expect(d.generalised.dob_band).toBeUndefined();
+    expect(d.generalised.totals).toBeUndefined();
+  });
+  it('agrees with the policy engine about what happens to each field', () => {
+    const consent = consentFor(DEFAULT_CHOICES);
+    const o = decide({ op: 'share', online: true, level: 'balanced', budget: { spent: 0, limit: 20 }, consent });
+    expect(o.actions['profile.pan']).toBe('encrypt');
+    expect(o.actions['profile.aadhaar']).toBe('drop');
+    expect(o.actions['profile.dob']).toBe('generalise');
+  });
+  it('lets the user pick only sensible choices for each row', () => {
+    expect(SHARE_ROWS.find((r) => r.id === 'name')!.choices).not.toContain('generalised');
+    expect(SHARE_ROWS.find((r) => r.id === 'txns')!.choices).not.toContain('exact');
+  });
+});
+
+describe('k-anonymity of a draft', () => {
+  it('is known for the demo person at the balanced setting', () => {
+    expect(kForDraft(vault, draftShare(vault, settings()), table)).toBe(5);
+  });
+  it('is only about what the server can read, so exact encrypted fields do not count', () => {
+    const allExact = draftShare(vault, settings({ choices: { ...DEFAULT_CHOICES, dob: 'exact', pin: 'exact', income: 'exact' } }));
+    expect(kForDraft(vault, allExact, table)).toBe(table.people + 1);
+  });
+  it('drops under the minimum at the open level, which is what the gate is for', () => {
+    const k = kForDraft(vault, draftShare(vault, settings({ level: LEVELS.open, incomeWidth: 5000 })), table);
+    expect(k).toBeLessThan(LEVELS.open.k);
+  });
+  it('rises as the income band widens', () => {
+    const ks = [5000, 10000, 25000, 50000].map((w) => kForDraft(vault, draftShare(vault, settings({ level: LEVELS.open, incomeWidth: w })), table));
+    expect([...ks].sort((a, b) => a - b)).toEqual(ks);
+  });
+  it('labels bands consistently with the draft', () => {
+    expect(draftShare(vault, settings({ incomeWidth: 25000 })).generalised.income_band).toBe(incomeBandLabel(78500, 25000));
+  });
+});
+
+describe('sealing and opening', () => {
+  it('encrypts so the request body holds none of the exact values', async () => {
+    const sealed = await sealShare(draftShare(vault, settings()));
+    const body = JSON.stringify(sealed.request);
+    expect(scanPayload(body, sensitive)).toEqual({ hits: [], bytes: 0 });
+    expect(body).not.toContain('Suman');
+    expect(body).not.toContain(vault.person.pan);
+    expect(detect(body)).toEqual([]);
+    expect(sealed.keyLetters).toMatch(/^[a-p]{64}$/);
+    expect(sealed.request.ciphertext).toMatch(/^[a-p]+$/);
+    expect(sealed.request.iv).toMatch(/^[a-p]{24}$/);
+  });
+  it('never puts the key in the request', async () => {
+    const sealed = await sealShare(draftShare(vault, settings()));
+    expect(JSON.stringify(sealed.request)).not.toContain(sealed.keyLetters!);
+  });
+  it('round-trips on the recipient\'s side', async () => {
+    const sealed = await sealShare(draftShare(vault, settings()));
+    const opened = await openShare(sealed.request, sealed.keyLetters!);
+    expect(opened).toEqual({ 'Full name': 'Suman Biswas', PAN: vault.person.pan });
+  });
+  it('fails with the wrong key, and with tampered ciphertext', async () => {
+    const a = await sealShare(draftShare(vault, settings()));
+    const b = await sealShare(draftShare(vault, settings()));
+    await expect(openShare(a.request, b.keyLetters!)).rejects.toThrow();
+    const tampered = { ...a.request, ciphertext: 'a' + a.request.ciphertext!.slice(1).replace(/^./, 'b') };
+    await expect(openShare(tampered, a.keyLetters!)).rejects.toThrow();
+  });
+  it('uses a fresh key and iv every time', async () => {
+    const a = await sealShare(draftShare(vault, settings()));
+    const b = await sealShare(draftShare(vault, settings()));
+    expect(a.keyLetters).not.toBe(b.keyLetters);
+    expect(a.request.iv).not.toBe(b.request.iv);
+    expect(a.request.ciphertext).not.toBe(b.request.ciphertext);
+  });
+  it('sends no ciphertext at all when nothing is shared exactly', async () => {
+    const sealed = await sealShare(draftShare(vault, settings({ choices: { ...DEFAULT_CHOICES, name: 'withheld', pan: 'withheld' } })));
+    expect(sealed.request.ciphertext).toBeUndefined();
+    expect(sealed.keyLetters).toBeUndefined();
+  });
+});
+
+describe('widening the shared details', () => {
+  const ctx = (level: 'strict' | 'balanced' | 'open', steps: number, choices = DEFAULT_CHOICES) =>
+    evaluateShare(vault, { share: { choices, widenSteps: steps, acceptRisk: false }, level, online: true, budget: { spent: 0, limit: 20 }, reference: table });
+
+  it('offers income first, then a shorter PIN prefix, then a birth decade', () => {
+    expect(wideningPlan('open', DEFAULT_CHOICES)).toEqual(['income', 'income', 'income', 'income', 'pin', 'pin', 'dob']);
+    expect(wideningPlan('balanced', DEFAULT_CHOICES)).toEqual(['income', 'income', 'income', 'pin']);
+    expect(wideningPlan('strict', DEFAULT_CHOICES)).toEqual(['income', 'income']);
+  });
+  it('only widens attributes that are shared generalised', () => {
+    expect(wideningPlan('open', { ...DEFAULT_CHOICES, income: 'exact', pin: 'withheld' })).toEqual(['dob']);
+    expect(wideningPlan('open', { ...DEFAULT_CHOICES, income: 'exact', pin: 'exact', dob: 'exact' })).toEqual([]);
+  });
+  it('applies the steps in order', () => {
+    expect(applyWidening('open', DEFAULT_CHOICES, 0)).toMatchObject({ incomeWidth: 5000, level: { pinDigits: 4, dob: 'year' } });
+    expect(applyWidening('open', DEFAULT_CHOICES, 4).incomeWidth).toBe(100000);
+    expect(applyWidening('open', DEFAULT_CHOICES, 6)).toMatchObject({ incomeWidth: 100000, level: { pinDigits: 2, dob: 'year' } });
+    expect(applyWidening('open', DEFAULT_CHOICES, 7)).toMatchObject({ level: { pinDigits: 2, dob: 'decade' } });
+    expect(applyWidening('open', DEFAULT_CHOICES, 99).level.dob).toBe('decade');
+  });
+  it('always reaches a passing count at every level, so the user is never stuck', () => {
+    for (const level of ['strict', 'balanced', 'open'] as const) {
+      const plan = wideningPlan(level, DEFAULT_CHOICES);
+      const e = ctx(level, plan.length);
+      expect(e.k, level).toBeGreaterThanOrEqual(LEVELS[level].k);
+      expect(e.outcome.decision, level).toBe('REMOTE_DERIVED');
+    }
+  });
+  it('raises the count with every step', () => {
+    const ks = Array.from({ length: 8 }, (_, i) => ctx('open', i).k!);
+    expect([...ks].sort((a, b) => a - b)).toEqual(ks);
+  });
+  it('holds the share back at the open level until it is widened', () => {
+    expect(ctx('open', 0).outcome).toMatchObject({ decision: 'BLOCK', ruleId: 'k-anonymity' });
+    expect(ctx('open', 0).nextWidening).toBe('income');
+  });
+  it('says there is nothing left to widen at the end of the plan', () => {
+    expect(ctx('balanced', 99).nextWidening).toBeNull();
+  });
+  it('does not widen what is shared exactly', () => {
+    const exactAll = { ...DEFAULT_CHOICES, dob: 'exact', pin: 'exact', income: 'exact' } as typeof DEFAULT_CHOICES;
+    const e = ctx('open', 0, exactAll);
+    expect(e.k).toBe(table.people + 1);
+    expect(e.outcome.decision).toBe('REMOTE_DERIVED');
+  });
+});
