@@ -1,54 +1,164 @@
 # DataShadow
 
-A browser-first personal finance vault where sensitive data is handled on your
-device, and the server only ever receives the minimum it needs.
+A personal finance vault where **your sensitive data stays in the browser**. The
+server only ever receives the least it needs, and a live Privacy Inspector shows
+exactly what left and why.
 
-The app ships two execution paths over the same UI and the same operations:
+Most web apps send user data to a server because that is how they were built, not
+because the work needs it. DataShadow asks of every operation: does this need the
+server at all? If not, it runs on your device. If it does, only a transformed,
+minimal version leaves, and a firewall on the server checks that nothing
+identifying slipped through.
 
-- **naive**: sends raw records to the server, as most apps do. It exists to be
-  measured against.
-- **protected**: classifies fields locally, decides per operation whether to
-  compute locally or remotely, and transforms data before it leaves the browser.
+The same app runs on two paths, so every claim is measured against a baseline:
 
-A Privacy Inspector shows the real record, the outbound request, and exactly
-what the server received, with every sensitive value highlighted.
+- **naive**: sends raw records to the server, as most apps do.
+- **protected**: classifies fields locally, decides per operation where the work
+  should run, and transforms data before it leaves.
 
-> Status: the naive baseline, the Inspector and the leak measurement are in
-> place. The protected path is under construction.
+## How an action is handled
 
-## Layout
+```mermaid
+flowchart LR
+  subgraph Browser
+    A[Action] --> S[Sensitivity engine<br/>validators · names · column profile]
+    S --> P{Policy engine<br/>deterministic rules}
+    P -->|LOCAL| L[Compute on device<br/>nothing sent]
+    P -->|HYBRID| H[Mask text, send,<br/>restore exact values locally]
+    P -->|REMOTE_DERIVED| D[Transform: generalise,<br/>encrypt, band]
+    P -->|BLOCK| X[Refuse, say why]
+    P -->|public data is small| G[Download it,<br/>compute locally]
+  end
+  H --> F
+  D --> F
+  subgraph Server
+    F[Privacy firewall<br/>rejects identifier-shaped values] --> E[Derived endpoints]
+    PUB[Public statistics]
+  end
+  G -.-> PUB
+```
 
-| Folder | What it is |
+1. **Sensitivity engine.** Three layers, most cautious result wins: checksum and
+   pattern validators (Aadhaar, PAN, phone, UPI, cards, IFSC, email), a names
+   list, and a column profile from the heading and the shape of the values.
+2. **Policy engine.** A rule table, not a model, so every decision has a rule id
+   and a reason. It classifies each operation as computable on the device or
+   needing something only the server holds, honours the privacy level and
+   connectivity, queues server-bound work while offline, spends a privacy budget,
+   and fails closed.
+3. **Transforms.** Generalised dates, PIN prefixes and amounts; placeholders for
+   names and numbers that are restored on the device; clipped and noised totals;
+   exact values encrypted for a recipient.
+4. **Firewall.** Every request to a derived endpoint is scanned again on the
+   server and refused with a 422 if it still contains an identifier. The firewall
+   and the browser detector are tested against the same file of vectors.
+
+## What it does
+
+| Operation | Where it runs | Why |
+|---|---|---|
+| Spending insights, search, export | on the device | computable locally, so sending data would add risk and no benefit |
+| Peer benchmark | on the device, from **downloaded** public statistics | the cohort data is aggregate and small (about 5 KB), so download beats upload |
+| Monthly summary | hybrid | text is masked, the server writes the sentence around placeholders, exact amounts and names are restored here |
+| Share with an accountant | derived | per-field Exact / Generalised / Withhold, a k-anonymity check, exact fields encrypted in the browser |
+| Import a statement | on the device | CSV read and classified in the browser, nothing uploaded |
+
+**Sharing.** Exact fields are encrypted with a fresh key. The server stores
+ciphertext it cannot open, and the key lives only in the link's `#` fragment,
+which browsers never send. Before anything goes, the app counts how many people in
+a public reference sample match the generalised details and holds the share back
+if too few do, offering to widen the income band, shorten the PIN prefix or use a
+birth decade.
+
+**Offline.** Local operations keep working. Server-bound work waits in a queue and
+runs on reconnect.
+
+## Measured results
+
+All on synthetic data. Every number the app shows comes from a committed result
+file; see [eval/README.md](eval/README.md) for the method and the limits.
+
+| | Naive | Protected |
+|---|---|---|
+| Raw sensitive bytes sent (browser test, 6 operations) | 10,570 | **0** |
+| Bytes uploaded | 289,991 | **428** |
+
+Linkage attack on what a provider's server would receive (2,000 people, random
+guessing is 0.05%):
+
+| Design | Top-1 re-identification |
 |---|---|
-| `web/` | React + Vite + TypeScript app |
-| `server/` | Go API server (stateless) and request debug stream |
-| `shared/` | Field catalog, operation registry, leak scanner (TypeScript) |
-| `data/` | Seeded synthetic data generator (Python, standard library only) |
-| `eval/` | Evaluation output (generated) |
+| every record, id field kept | 100% |
+| id field dropped | 98.7% |
+| plus identifiers masked in text | 70.0% |
+| plus dates and amounts generalised | 1.2% |
 
-## Run with containers
+Dropping the obvious id fields is not enough, and masking identifiers is not
+enough. Generalising amounts is what breaks the salary fingerprint.
+
+Noise cannot make an uploaded spending vector both private and useful: at an
+epsilon where the percentile answer is off by 6 points, an attacker who knows your
+pattern re-links 91% of people. So the benchmark downloads public statistics
+instead of uploading anything.
+
+## Limitations
+
+- All data is synthetic. The generator writes a person's own phone into bill
+  narrations and their own PAN into KYC narrations, which drives the naive results.
+- Names are found by a list of common first names, not yet by a trained model, so
+  an uncommon name is missed. The rule layer's other known gaps are listed in the
+  evaluation.
+- The k-anonymity check uses a synthetic reference sample. In production it would
+  be census-style aggregate counts.
+- Shared reports are held in server memory for 24 hours. There is no database yet.
+- Residual contextual leakage cannot be ruled out.
+
+## Run it
 
 ```sh
 cp .env.example .env
 docker compose up -d --build      # or: podman compose up -d --build
 ```
 
-Open <http://localhost:8081>. The web container serves the app and proxies
-`/v1/` to the API, so the browser talks to a single origin. Every container
-drops all capabilities, runs as a non-root user and has a read-only filesystem.
+Open <http://localhost:8081>. The web container serves the app and proxies `/v1/`
+to the API, so the browser talks to one origin under a strict
+Content-Security-Policy. Every container drops all capabilities, runs as a
+non-root user and has a read-only filesystem.
 
-To publish the API on `127.0.0.1:8080` for development:
-
-```sh
-docker compose -f compose.yaml -f compose.dev.yaml up -d --build
-```
-
-## Run for development
+For development:
 
 ```sh
-(cd server && go run .)          # API on :8080
-(cd web && npm ci && npm run dev) # app on :5173
+(cd server && go run .)             # API on :8080
+(cd web && npm ci && npm run dev)   # app on :5173
 ```
+
+Use **Import** then **Use the sample statement** to see detection on a realistic
+bank export, or choose your own CSV.
+
+## Tests
+
+```sh
+(cd server && go test ./...)
+(cd web && npm test && npm run typecheck:tests && npx playwright test)
+(cd data && python3 -m unittest discover -s tests)
+node eval/ladder.ts && node eval/curve.ts
+```
+
+The browser tests drive the real app and capture every outbound request. They check
+that protected mode sends none of the known sensitive values, that the server's own
+view of a request holds nothing readable, that offline work waits and then runs,
+and that the browser and the server compute identical percentiles from the same
+data.
+
+## Layout
+
+| Folder | What it is |
+|---|---|
+| `web/` | React + Vite + TypeScript app, and the browser tests |
+| `server/` | Go API: firewall, derived endpoints, public statistics, encrypted share relay |
+| `shared/` | Field catalog, operation registry, policy engine, detectors, transforms, leak scanner |
+| `data/` | Seeded synthetic data and sample statement generators (Python, standard library only) |
+| `eval/` | Evaluation scripts and committed results |
 
 ## Deploy
 
@@ -74,24 +184,3 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d --build server
 The overlay publishes the API on `127.0.0.1:8080` only, for a reverse proxy or a
 tunnel on the same host. The API allows cross-origin calls only from
 `ALLOW_ORIGIN` and speaks plain HTTP itself, so put TLS in front of it.
-
-## Tests
-
-```sh
-(cd server && go test ./...)
-(cd web && npm test && npx playwright test)   # unit tests, then the leak test
-(cd data && python3 -m unittest discover -s tests)
-```
-
-The leak test drives every operation in a real browser, captures each outbound
-request, and counts the known sensitive values it contained. The report is
-written to `eval/out/`.
-
-## Data
-
-All data is synthetic and generated with a fixed seed:
-
-```sh
-(cd data && python3 -m gen.generate --out out --people 2000 --months 3 --seed 26 \
-    --demo-out ../web/public/demo/suman.json)
-```
