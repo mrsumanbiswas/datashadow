@@ -121,7 +121,7 @@ export function InspectorView() {
       </header>
 
       <div className="panels">
-        <Panel title="On your device" sub="The real record. Never needs to leave.">
+        <Panel title="On your device" sub={vault.source === 'imported' ? `Your record from ${vault.fileName ?? 'your statement'}. Never needs to leave.` : 'A made-up sample person, shown until you import your own statement.'}>
           {PROFILE_ROWS.map((k) => {
             const f = FIELDS[`profile.${k}`]!;
             return (
