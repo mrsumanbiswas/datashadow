@@ -26,6 +26,7 @@ function watch(page: Page) {
 
 async function toImport(page: Page) {
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   await page.click('.side__item:has-text("Import")');
   await expect(page.locator('h1')).toContainText('Bring your own statement');

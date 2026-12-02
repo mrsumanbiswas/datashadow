@@ -38,6 +38,7 @@ async function displayedPercentiles(page: Page): Promise<Record<string, number>>
 test('protected mode: no sensitive value leaves, and the only upload is the masked summary', async ({ page }) => {
   const traffic = capture(page);
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   await expect(page.locator('.insights .muted').first()).toContainText('Computed on this device');
 
@@ -93,6 +94,7 @@ test('protected mode: no sensitive value leaves, and the only upload is the mask
 
 test('the browser computes the same percentiles as the server does from the same data', async ({ page, request }) => {
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   await page.click('button:has-text("Compare with peers")');
   await page.waitForSelector('.bench__row');
@@ -110,6 +112,7 @@ test('the browser computes the same percentiles as the server does from the same
 test('protected mode: the public statistics are downloaded once and reused', async ({ page }) => {
   const traffic = capture(page);
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   await page.click('button:has-text("Compare with peers")');
   await page.waitForSelector('.bench__row');
@@ -124,6 +127,7 @@ test('protected mode: the public statistics are downloaded once and reused', asy
 test('protected mode: server-bound work waits offline and runs when the connection returns', async ({ page, context }) => {
   const traffic = capture(page);
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
 
   await context.setOffline(true);
@@ -149,6 +153,7 @@ test('protected mode: server-bound work waits offline and runs when the connecti
 test('the summary waits offline too, then is written on the device', async ({ page, context }) => {
   const traffic = capture(page);
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   await context.setOffline(true);
   await expect(page.locator('.side__status')).toContainText('Offline');
@@ -161,6 +166,7 @@ test('the summary waits offline too, then is written on the device', async ({ pa
 test('strict level keeps free text on the device, so the summary sends nothing', async ({ page }) => {
   const traffic = capture(page);
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   await page.click('.side__level button:has-text("Strict")');
   await page.click('button:has-text("Write monthly summary")');

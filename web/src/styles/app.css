@@ -262,3 +262,5 @@ h1, h2, p { margin: 0; }
 .banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--ds-line); background: var(--ds-bg-surface); border-radius: var(--ds-radius-md); }
 .banner--own { border-color: var(--ds-local); background: var(--ds-local-bg); }
 .banner__text { flex: 1; min-width: 220px; }
+.empty-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; max-width: 760px; }
+.empty-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }

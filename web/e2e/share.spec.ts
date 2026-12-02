@@ -23,6 +23,7 @@ function traffic(page: Page) {
 
 async function openShare(page: Page) {
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   await page.click('.side__item:has-text("Share")');
   await expect(page.locator('h1')).toContainText('Choose what your accountant sees');

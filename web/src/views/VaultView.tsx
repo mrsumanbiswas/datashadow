@@ -336,8 +336,9 @@ export function VaultView() {
         </div>
       ) : (
         <div className="banner" role="status">
-          <span className="t-body banner__text"><strong>Sample data</strong> · a made-up person, for the demo. Import your own statement to use your own.</span>
+          <span className="t-body banner__text"><strong>Sample data</strong> · a made-up person, not yours. Import your own statement to use your own.</span>
           <Button onClick={() => setState({ view: 'import' })}>Import statement</Button>
+          <Button onClick={() => void removeMyData()}>Clear sample</Button>
         </div>
       )}
       {error && <p className="t-body notice notice--bad" role="alert">Export failed: {error}</p>}

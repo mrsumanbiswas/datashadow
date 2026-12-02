@@ -70,6 +70,8 @@ export interface ServerEntry {
 export interface State {
   view: View;
   vault: DemoVault | null;
+  /** False until the browser has been asked for a saved vault; after that, a null vault means there is none. */
+  vaultReady: boolean;
   sensitive: SensitiveValue[];
   mode: PolicyMode;
   level: PrivacyLevel;
@@ -99,6 +101,7 @@ export interface State {
 let state: State = {
   view: 'vault',
   vault: null,
+  vaultReady: false,
   sensitive: [],
   mode: 'protected',
   level: 'balanced',

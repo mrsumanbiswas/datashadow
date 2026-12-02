@@ -36,7 +36,7 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
 export async function loadSavedVault(): Promise<DemoVault | null> {
   try {
     const v = (await run('readonly', (s) => s.get(KEY))) as DemoVault | undefined;
-    return v && v.source === 'imported' && Array.isArray(v.transactions) && v.person ? v : null;
+    return v && (v.source === 'imported' || v.source === 'sample') && Array.isArray(v.transactions) && v.person ? v : null;
   } catch {
     return null;
   }

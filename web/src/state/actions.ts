@@ -16,7 +16,7 @@ import { naiveBody } from '../ops/naive.ts';
 import { buildBenchmark, buildSummary, finishSummary, latestMonthOf, type BenchmarkRequest } from '../ops/protected.ts';
 import type { BenchmarkResult } from '../ops/results.ts';
 import { DEFAULT_CHOICES, evaluateShare, reportLink, sealShare } from '../ops/share.ts';
-import { getState, setState, type OutboundRecord, type ServerEntry } from './store.ts';
+import { getState, setState, type OutboundRecord, type ServerEntry, type State } from './store.ts';
 
 export const API_BASE: string = import.meta.env.VITE_API_BASE ?? 'http://localhost:8080';
 
@@ -73,29 +73,38 @@ export function blankPerson(): Person {
   };
 }
 
-async function loadSample(): Promise<DemoVault> {
+async function fetchSample(): Promise<DemoVault> {
   const res = await fetch('/demo/suman.json');
-  return { ...((await res.json()) as DemoVault), source: 'sample' };
+  return { ...((await res.json()) as DemoVault), source: 'sample', savedAt: new Date().toISOString() };
 }
 
-/** The user's own saved vault if there is one, otherwise the built-in sample. */
-export async function loadVault(): Promise<void> {
-  const saved = await loadSavedVault();
-  const vault = saved ?? (await loadSample());
-  setState({ vault, sensitive: sensitiveValuesOf(vault), remembered: saved ? true : null });
-}
-
-/** Forgets the user's data on this device and goes back to the sample. */
-export async function removeMyData(): Promise<void> {
-  await clearSavedVault();
-  const vault = await loadSample();
+function startFresh(vault: DemoVault | null): Partial<State> {
   budget = new BudgetTracker<BenchmarkRequest>(BUDGET_LIMIT);
   benchmarkCache.clear();
-  setState({
-    vault, sensitive: sensitiveValuesOf(vault), results: {}, errors: {}, outbound: [], serverEntries: [],
-    budget: { spent: 0, limit: BUDGET_LIMIT }, queue: [], remembered: null, importDraft: null, importError: null,
+  return {
+    vault, sensitive: vault ? sensitiveValuesOf(vault) : [], vaultReady: true, results: {}, errors: {}, outbound: [], serverEntries: [],
+    budget: { spent: 0, limit: BUDGET_LIMIT }, queue: [], importDraft: null, importError: null,
     share: { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false }, view: 'vault',
-  });
+  };
+}
+
+/** Whatever the user put on this device before, or nothing. There is no built-in data. */
+export async function loadVault(): Promise<void> {
+  const saved = await loadSavedVault();
+  setState({ vault: saved, sensitive: saved ? sensitiveValuesOf(saved) : [], vaultReady: true, remembered: saved ? true : null });
+}
+
+/** The made-up sample person, loaded only when the user asks for it. */
+export async function loadSampleData(): Promise<void> {
+  const vault = await fetchSample();
+  setState({ ...startFresh(vault), remembered: null });
+  setState({ remembered: await saveVault(vault) });
+}
+
+/** Forgets whatever is stored on this device. The app goes back to empty. */
+export async function removeMyData(): Promise<void> {
+  await clearSavedVault();
+  setState({ ...startFresh(null), remembered: null });
 }
 
 /** Details the user types in for sharing. They stay in this browser with the rest of the vault. */

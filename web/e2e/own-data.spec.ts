@@ -35,6 +35,7 @@ test('imported data replaces the sample completely, is remembered on the device,
   page.on('request', (req) => { if (req.method() === 'POST' && req.url().startsWith('http://localhost:8080')) posts.push(req.postData() ?? ''); });
 
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   await expect(page.locator('.banner')).toContainText('Sample data');
 
@@ -93,7 +94,34 @@ test('imported data replaces the sample completely, is remembered on the device,
   await expect(page.locator('.details input[placeholder="ABCDE1234F"]')).toHaveValue('ABCDE1234F');
   await page.click('.side__item:has-text("Vault")');
   await page.click('button:has-text("Remove my data")');
+  await expect(page.locator('h1')).toContainText('Start with your own data');
+  await page.reload();
+  await expect(page.locator('h1')).toContainText('Start with your own data');
+});
+
+test('a fresh browser has no data at all, and the sample appears only when asked for', async ({ page }) => {
+  const fetched: string[] = [];
+  page.on('request', (req) => fetched.push(new URL(req.url()).pathname));
+
+  await page.goto('/');
+  await expect(page.locator('h1')).toContainText('Start with your own data');
+  await expect(page.locator('.bars__bar')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('Suman Biswas');
+  await expect(page.locator('body')).not.toContainText('₹');
+  for (const view of ['Share', 'Inspector']) {
+    await page.click(`.side__item:has-text("${view}")`);
+    await expect(page.locator('h1')).toContainText('Start with your own data');
+  }
+  // Nothing was fetched or sent on the way in.
+  expect(fetched.filter((p) => p.startsWith('/demo/') || p.startsWith('/v1/derived/') || p.startsWith('/v1/naive/'))).toEqual([]);
+
+  // Asking for the sample loads it, says what it is, and remembers the choice.
+  await page.click('.side__item:has-text("Vault")');
+  await page.click('button:has-text("Use sample data")');
+  await page.waitForSelector('.bars__bar');
   await expect(page.locator('.banner')).toContainText('Sample data');
   await page.reload();
   await expect(page.locator('.banner')).toContainText('Sample data');
+  await page.click('button:has-text("Clear sample")');
+  await expect(page.locator('h1')).toContainText('Start with your own data');
 });

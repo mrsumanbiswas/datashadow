@@ -8,6 +8,7 @@ const API = 'http://localhost:8080';
  */
 test('the debug view is private to the session that made the request', async ({ page, request }) => {
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   await page.click('button:has-text("Naive mode")'); // the naive share sends the profile, so there is something to protect
   await page.waitForSelector('.insights');

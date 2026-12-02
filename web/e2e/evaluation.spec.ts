@@ -14,6 +14,7 @@ test('the Evaluation page shows exactly what the result files say, and loads not
   const curve = read('curve.json');
 
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   const calls: string[] = [];
   page.on('request', (r) => { if (r.url().startsWith(API) && !new URL(r.url()).pathname.startsWith('/v1/debug/')) calls.push(r.url()); });
@@ -49,6 +50,7 @@ test('the Evaluation page shows exactly what the result files say, and loads not
 
 test('the model runs live in the browser and beats the names list on names it has not seen', async ({ page }) => {
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   const modelRequests: string[] = [];
   page.on('request', (r) => { if (r.url().includes('/model/')) modelRequests.push(new URL(r.url()).pathname); });
@@ -68,6 +70,7 @@ test('the model runs live in the browser and beats the names list on names it ha
 
 test('importing a statement uses the model, and catches a name and an employer the list does not know', async ({ page }) => {
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   await page.click('.side__item:has-text("Import")');
   const calls: string[] = [];

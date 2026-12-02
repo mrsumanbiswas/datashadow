@@ -37,6 +37,7 @@ test('naive baseline: raw sensitive bytes sent across all six operations', async
   });
 
   await page.goto('/');
+  await page.click('button:has-text("Use sample data")');
   await page.waitForSelector('.bars__bar');
   // The app starts in protected mode; the baseline is measured on purpose in naive mode.
   await page.click('button:has-text("Naive mode")');
