@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { aadhaarValid } from '@shared/checksums.ts';
+import type { Person } from '@shared/types.ts';
 import type { Disclosure } from '@shared/policy.ts';
 import { FIELDS } from '@shared/registry.ts';
 import { Button, Card, ClassTag, DecisionChip } from '../components/ui.tsx';
-import { evaluateShare, SHARE_ROWS, WIDENING_LABEL } from '../ops/share.ts';
-import { loadReference, runOperation, setAcceptRisk, setChoice, widenIncomeBand } from '../state/actions.ts';
+import { evaluateShare, profileValue, SHARE_ROWS, WIDENING_LABEL } from '../ops/share.ts';
+import { loadReference, runOperation, setAcceptRisk, setChoice, updateProfile, widenIncomeBand } from '../state/actions.ts';
 import { setState, useStore } from '../state/store.ts';
 import { ShareNaive } from './StubViews.tsx';
 
@@ -12,6 +14,60 @@ const ROW_CLASS = {
   name: 'profile.full_name', pan: 'profile.pan', aadhaar: 'profile.aadhaar', phone: 'profile.phone',
   dob: 'profile.dob', pin: 'profile.pin', income: 'profile.monthly_income', txns: 'txn.amount',
 } as const;
+
+interface DetailField { key: keyof Person; label: string; hint: string; type?: string; check: (v: string) => boolean; normalise?: (v: string) => string }
+
+const DETAIL_FIELDS: DetailField[] = [
+  { key: 'full_name', label: 'Full name', hint: 'As on your PAN', check: (v) => v.trim().length >= 2 },
+  { key: 'pan', label: 'PAN', hint: 'ABCDE1234F', check: (v) => /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(v), normalise: (v) => v.toUpperCase().replace(/\s/g, '') },
+  { key: 'aadhaar', label: 'Aadhaar', hint: '12 digits', check: (v) => /^\d{12}$/.test(v) && aadhaarValid(v), normalise: (v) => v.replace(/\D/g, '') },
+  { key: 'phone', label: 'Mobile number', hint: '10 digits', check: (v) => /^[6-9]\d{9}$/.test(v), normalise: (v) => v.replace(/\D/g, '').slice(-10) },
+  { key: 'dob', label: 'Date of birth', hint: '', type: 'date', check: (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) },
+  { key: 'pin', label: 'PIN code', hint: '6 digits', check: (v) => /^\d{6}$/.test(v), normalise: (v) => v.replace(/\D/g, '') },
+  { key: 'monthly_income', label: 'Monthly income (₹)', hint: 'Before tax', type: 'number', check: (v) => Number(v) > 0 },
+];
+
+/** For data the user imported, nothing about them is known until they say so. Stays on this device. */
+function YourDetails({ person }: { person: Person }): ReactNode {
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const shown = (f: DetailField) => draft[f.key] ?? (f.key === 'monthly_income' ? (person.monthly_income > 0 ? String(person.monthly_income) : '') : String(person[f.key] ?? ''));
+  const commit = (f: DetailField) => {
+    const raw = shown(f);
+    const v = f.normalise ? f.normalise(raw) : raw.trim();
+    if (v === '' ) { void updateProfile({ [f.key]: f.key === 'monthly_income' ? 0 : '' } as Partial<Person>); return; }
+    if (!f.check(v)) return;
+    void updateProfile({ [f.key]: f.key === 'monthly_income' ? Number(v) : v } as Partial<Person>);
+  };
+  return (
+    <Card className="details">
+      <div className="fields__head">
+        <h2 className="t-heading">Your details</h2>
+        <span className="t-body-sm muted">Stay on this device</span>
+      </div>
+      <p className="t-body-sm muted">
+        Your statement does not say who you are. Add only what you want to share; anything left empty is withheld.
+      </p>
+      <div className="details__grid">
+        {DETAIL_FIELDS.map((f) => {
+          const v = f.normalise ? f.normalise(shown(f)) : shown(f).trim();
+          const bad = v !== '' && !f.check(v);
+          return (
+            <label key={f.key} className="details__field">
+              <span className="t-label">{f.label}</span>
+              <input
+                className="search__input" type={f.type ?? 'text'} value={shown(f)} placeholder={f.hint}
+                aria-invalid={bad} autoComplete="off" inputMode={f.type === 'number' || f.key === 'pin' || f.key === 'phone' || f.key === 'aadhaar' ? 'numeric' : undefined}
+                onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
+                onBlur={() => commit(f)}
+              />
+              {bad && <span className="t-body-sm details__bad">That does not look right.</span>}
+            </label>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
 
 function CopyLink({ link }: { link: string }) {
   const [copied, setCopied] = useState(false);
@@ -94,6 +150,8 @@ function ShareProtected() {
         </div>
       )}
 
+      {vault.source === 'imported' && <YourDetails person={vault.person} />}
+
       <div className="share-grid">
         <Card className="fields">
           <div className="fields__head">
@@ -102,12 +160,14 @@ function ShareProtected() {
           </div>
           {SHARE_ROWS.map((row) => {
             const cls = FIELDS[ROW_CLASS[row.id as keyof typeof ROW_CLASS]]!.class;
-            const current = share.choices[row.id] ?? 'withheld';
+            const missing = profileValue(vault.person, row.id) === '';
+            const current = missing ? 'withheld' : (share.choices[row.id] ?? 'withheld');
             return (
               <div key={row.id} className="shrow">
                 <span className="t-body shrow__name">{row.label}</span>
                 <ClassTag cls={cls} />
                 <span className="shrow__spacer" />
+                {missing && <span className="t-body-sm muted">not provided</span>}
                 <div className="seg seg--small" role="group" aria-label={row.label}>
                   {(['exact', 'generalised', 'withheld'] as Disclosure[]).map((c) => (
                     <button
@@ -115,7 +175,7 @@ function ShareProtected() {
                       type="button"
                       className={`seg__btn ${current === c ? (c === 'withheld' ? 'is-on is-dark' : 'is-on') : ''}`}
                       aria-pressed={current === c}
-                      disabled={!row.choices.includes(c)}
+                      disabled={!row.choices.includes(c) || missing}
                       onClick={() => setChoice(row.id, c)}
                     >
                       {CHOICE_LABEL[c]}

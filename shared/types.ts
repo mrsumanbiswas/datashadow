@@ -57,4 +57,10 @@ export interface Txn {
 export interface DemoVault {
   person: Person;
   transactions: Txn[];
+  /** 'sample' is the built-in demo vault; 'imported' is the user's own statement, with a blank profile. */
+  source?: 'sample' | 'imported';
+  /** The statement the data came from, for the banner. */
+  fileName?: string;
+  /** ISO time the statement was saved on this device. */
+  savedAt?: string;
 }

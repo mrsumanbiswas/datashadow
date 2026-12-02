@@ -158,3 +158,38 @@ describe('widening the shared details', () => {
     expect(e.outcome.decision).toBe('REMOTE_DERIVED');
   });
 });
+
+describe('an imported vault knows nothing about the person until they say so', () => {
+  const blank: DemoVault = {
+    source: 'imported',
+    person: {
+      id: 'me', full_name: '', first_name: '', last_name: '', dob: '', phone: '', email: '', aadhaar: '', pan: '', upi: '', card: '',
+      city: '', state: '', pin: '', employer: '', monthly_income: 0, bank: '', ifsc: '', account_number: '',
+    },
+    transactions: vault.transactions.slice(0, 20),
+  };
+  const evaluate = (v: DemoVault) =>
+    evaluateShare(v, { share: { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false }, level: 'balanced', online: true, budget: { spent: 0, limit: 20 }, reference: table });
+
+  it('withholds every detail that was not provided, whatever the defaults say', () => {
+    const ev = evaluate(blank);
+    expect(ev.draft.exact).toEqual({});
+    expect(Object.keys(ev.draft.generalised)).toEqual(['totals']);
+    expect(ev.draft.withheld).toEqual(['Full name', 'PAN', 'Aadhaar', 'Mobile number', 'Date of birth', 'PIN code', 'Monthly income']);
+  });
+  it('has nothing to match, so the privacy check does not block', () => {
+    const ev = evaluate(blank);
+    expect(ev.draft.combo).toEqual({});
+    expect(ev.outcome.ruleId).not.toBe('k-anonymity');
+  });
+  it('shares only what the user then types in', () => {
+    const typed: DemoVault = { ...blank, person: { ...blank.person, full_name: 'Suman Biswas', pan: 'ABCDE1234F' } };
+    const ev = evaluate(typed);
+    expect(Object.keys(ev.draft.exact).sort()).toEqual(['Full name', 'PAN']);
+    expect(ev.draft.withheld).not.toContain('PAN');
+  });
+  it('has no sensitive values of its own for the leak check to look for, only what the narrations hold', () => {
+    const fields = sensitiveValuesOf(blank).map((s) => s.fieldId);
+    expect(fields.filter((f) => f.startsWith('profile.'))).toEqual([]);
+  });
+});

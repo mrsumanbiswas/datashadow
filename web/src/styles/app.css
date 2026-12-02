@@ -253,3 +253,12 @@ h1, h2, p { margin: 0; }
 
 .names-card { gap: 14px; }
 .names-card h3 { margin: 4px 0 0; }
+
+.details { margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px; }
+.details__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; }
+.details__field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.details__field input[aria-invalid="true"] { border-color: var(--ds-leak); }
+.details__bad { color: var(--ds-leak); }
+.banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--ds-line); background: var(--ds-bg-surface); border-radius: var(--ds-radius-md); }
+.banner--own { border-color: var(--ds-local); background: var(--ds-local-bg); }
+.banner__text { flex: 1; min-width: 220px; }

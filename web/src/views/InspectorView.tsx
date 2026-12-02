@@ -127,7 +127,7 @@ export function InspectorView() {
             return (
               <div key={k} className="frow">
                 <span className="t-mono-sm faint frow__key">{f.label}</span>
-                <span className="t-mono frow__val">{String(person[k])}</span>
+                <span className="t-mono frow__val">{person[k] === '' || person[k] === 0 ? 'not provided' : String(person[k])}</span>
                 <ClassTag cls={f.class} />
               </div>
             );

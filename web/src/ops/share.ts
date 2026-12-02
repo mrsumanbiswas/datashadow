@@ -2,7 +2,7 @@ import { generaliseDob, generalisePin, amountBand, monthOf } from '@shared/trans
 import { bytesToLetters, lettersToBytes } from '@shared/letters.ts';
 import { INCOME_WIDTHS, incomeBandLabel, kOf, type Generalisation, type ReferenceTable } from '@shared/kanon.ts';
 import { decide, LEVELS, type Disclosure, type LevelParams, type PolicyOutcome } from '@shared/policy.ts';
-import type { DemoVault, PrivacyLevel, Txn } from '@shared/types.ts';
+import type { DemoVault, Person, PrivacyLevel, Txn } from '@shared/types.ts';
 
 /**
  * Building a share. Fields the user shares exactly are encrypted in the browser for the
@@ -31,6 +31,13 @@ export const SHARE_ROWS: ShareRow[] = [
 ];
 
 export type Choices = Record<string, Disclosure>;
+
+/** The user's choices with every detail they have not provided counted as withheld. */
+export function effectiveChoices(person: Person, choices: Choices): Choices {
+  const out: Choices = { ...choices };
+  for (const row of SHARE_ROWS) if (profileValue(person, row.id) === '') out[row.id] = 'withheld';
+  return out;
+}
 
 /** What the user starts with: identifiers needed for filing exact, the rest generalised. */
 export const DEFAULT_CHOICES: Choices = {
@@ -75,6 +82,20 @@ function monthlyTotals(txns: Txn[]): { m: string; spent: string }[] {
     .map(([m, v]) => ({ m, spent: amountBand(v, 'medium').label }));
 }
 
+/** The profile value behind a share row, or '' when the user has not provided it. */
+export function profileValue(p: Person, id: string): string {
+  switch (id) {
+    case 'name': return p.full_name;
+    case 'pan': return p.pan;
+    case 'aadhaar': return p.aadhaar;
+    case 'phone': return p.phone;
+    case 'dob': return p.dob;
+    case 'pin': return p.pin;
+    case 'income': return p.monthly_income > 0 ? String(p.monthly_income) : '';
+    default: return 'n/a';
+  }
+}
+
 export function draftShare(vault: DemoVault, s: ShareSettings): ShareDraft {
   const p = vault.person;
   const draft: ShareDraft = { generalised: {}, exact: {}, combo: {}, withheld: [] };
@@ -82,7 +103,8 @@ export function draftShare(vault: DemoVault, s: ShareSettings): ShareDraft {
     name: p.full_name, pan: p.pan, aadhaar: p.aadhaar, phone: p.phone, dob: p.dob, pin: p.pin, income: String(p.monthly_income),
   };
   for (const row of SHARE_ROWS) {
-    const choice = s.choices[row.id] ?? 'withheld';
+    // A detail the user has not provided cannot be shared, whatever was chosen.
+    const choice = profileValue(p, row.id) === '' ? 'withheld' : (s.choices[row.id] ?? 'withheld');
     if (choice === 'withheld') {
       draft.withheld.push(row.label);
     } else if (choice === 'exact') {
@@ -203,16 +225,17 @@ export function evaluateShare(
   vault: DemoVault,
   o: { share: ShareState; level: PrivacyLevel; online: boolean; budget: { spent: number; limit: number }; reference: ReferenceTable | null },
 ): ShareEvaluation {
-  const widened = applyWidening(o.level, o.share.choices, o.share.widenSteps);
-  const settings: ShareSettings = { choices: o.share.choices, incomeWidth: widened.incomeWidth, level: widened.level };
+  const choices = effectiveChoices(vault.person, o.share.choices);
+  const widened = applyWidening(o.level, choices, o.share.widenSteps);
+  const settings: ShareSettings = { choices, incomeWidth: widened.incomeWidth, level: widened.level };
   const draft = draftShare(vault, settings);
   const k = o.reference ? kForDraft(vault, draft, o.reference) : null;
   const outcome = decide({
     op: 'share', online: o.online, level: o.level, budget: o.budget,
-    consent: consentFor(o.share.choices), acceptRisk: o.share.acceptRisk,
+    consent: consentFor(choices), acceptRisk: o.share.acceptRisk,
     ...(k !== null ? { k: { value: k, required: LEVELS[o.level].k } } : {}),
   });
-  const plan = wideningPlan(o.level, o.share.choices);
+  const plan = wideningPlan(o.level, choices);
   return { settings, draft, k, outcome, nextWidening: plan[o.share.widenSteps] ?? null };
 }
 

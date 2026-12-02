@@ -9,12 +9,13 @@ import { cryptoRng } from '@shared/transform.ts';
 import { classifyStatement, narrationSpans } from '@shared/sensitivity.ts';
 import { Tagger, type TaggerFile } from '@shared/tagger.ts';
 import { findHeader, toTransactions } from '@shared/statement.ts';
-import type { DemoVault, PolicyMode, Txn } from '@shared/types.ts';
+import type { DemoVault, PolicyMode, Person, Txn } from '@shared/types.ts';
+import { clearSavedVault, loadSavedVault, saveVault } from '../lib/persist.ts';
 import { computeInsightsLocal, exportCsvLocal, searchLocal, summaryLocal } from '../ops/local.ts';
 import { naiveBody } from '../ops/naive.ts';
 import { buildBenchmark, buildSummary, finishSummary, latestMonthOf, type BenchmarkRequest } from '../ops/protected.ts';
 import type { BenchmarkResult } from '../ops/results.ts';
-import { evaluateShare, reportLink, sealShare } from '../ops/share.ts';
+import { DEFAULT_CHOICES, evaluateShare, reportLink, sealShare } from '../ops/share.ts';
 import { getState, setState, type OutboundRecord, type ServerEntry } from './store.ts';
 
 export const API_BASE: string = import.meta.env.VITE_API_BASE ?? 'http://localhost:8080';
@@ -64,10 +65,46 @@ export function ensureTagger(): Promise<void> {
   return taggerLoading;
 }
 
-export async function loadVault(): Promise<void> {
+/** A profile with nothing in it. Imported data never inherits the sample person's details. */
+export function blankPerson(): Person {
+  return {
+    id: 'me', full_name: '', first_name: '', last_name: '', dob: '', phone: '', email: '', aadhaar: '', pan: '', upi: '', card: '',
+    city: '', state: '', pin: '', employer: '', monthly_income: 0, bank: '', ifsc: '', account_number: '',
+  };
+}
+
+async function loadSample(): Promise<DemoVault> {
   const res = await fetch('/demo/suman.json');
-  const vault = (await res.json()) as DemoVault;
-  setState({ vault, sensitive: sensitiveValuesOf(vault) });
+  return { ...((await res.json()) as DemoVault), source: 'sample' };
+}
+
+/** The user's own saved vault if there is one, otherwise the built-in sample. */
+export async function loadVault(): Promise<void> {
+  const saved = await loadSavedVault();
+  const vault = saved ?? (await loadSample());
+  setState({ vault, sensitive: sensitiveValuesOf(vault), remembered: saved ? true : null });
+}
+
+/** Forgets the user's data on this device and goes back to the sample. */
+export async function removeMyData(): Promise<void> {
+  await clearSavedVault();
+  const vault = await loadSample();
+  budget = new BudgetTracker<BenchmarkRequest>(BUDGET_LIMIT);
+  benchmarkCache.clear();
+  setState({
+    vault, sensitive: sensitiveValuesOf(vault), results: {}, errors: {}, outbound: [], serverEntries: [],
+    budget: { spent: 0, limit: BUDGET_LIMIT }, queue: [], remembered: null, importDraft: null, importError: null,
+    share: { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false }, view: 'vault',
+  });
+}
+
+/** Details the user types in for sharing. They stay in this browser with the rest of the vault. */
+export async function updateProfile(patch: Partial<Person>): Promise<void> {
+  const { vault } = getState();
+  if (!vault || vault.source !== 'imported') return;
+  const next: DemoVault = { ...vault, person: { ...vault.person, ...patch } };
+  setState({ vault: next, sensitive: sensitiveValuesOf(next), share: { ...getState().share, acceptRisk: false } });
+  setState({ remembered: await saveVault(next) });
 }
 
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
@@ -109,20 +146,25 @@ export function discardImport(): void {
 
 /** Replaces the vault's transactions with the imported ones, keeping the classification as labels. */
 export function saveImport(): void {
-  const { vault, importDraft: d } = getState();
-  if (!vault || !d) return;
+  const { importDraft: d } = getState();
+  if (!d) return;
   const transactions: Txn[] = d.imported.map((r) => ({
-    id: `imp-${r.row}`, person_id: vault.person.id, date: r.date, amount: r.amount, category: r.category,
+    id: `imp-${r.row}`, person_id: 'me', date: r.date, amount: r.amount, category: r.category,
     channel: r.channel, narration: r.narration, spans: narrationSpans(d.classification, r, d.header.columns.narration),
   }));
-  const next: DemoVault = { ...vault, transactions };
+  // Only the statement's own data: the sample person's name, ids and income are not carried over.
+  const next: DemoVault = {
+    person: blankPerson(), transactions, source: 'imported', fileName: d.fileName, savedAt: new Date().toISOString(),
+  };
   // New data starts a new privacy budget and forgets releases made about the old data.
   budget = new BudgetTracker<BenchmarkRequest>(BUDGET_LIMIT);
   benchmarkCache.clear();
   setState({
     vault: next, sensitive: sensitiveValuesOf(next), results: {}, errors: {}, outbound: [],
     budget: { spent: 0, limit: BUDGET_LIMIT }, queue: [], importDraft: null, importError: null, view: 'vault',
+    serverEntries: [], share: { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false },
   });
+  void saveVault(next).then((ok) => setState({ remembered: ok }));
 }
 
 export function setChoice(rowId: string, choice: Disclosure): void {

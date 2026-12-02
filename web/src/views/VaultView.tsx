@@ -4,18 +4,30 @@ import type { Txn } from '@shared/types.ts';
 import { Button, Card, DecisionChip } from '../components/ui.tsx';
 import { dayMonth, kb, monthLong, monthShort, rupees, signedRupees } from '../lib/format.ts';
 import type { BenchmarkResult, ExportResult, InsightsResult, SearchResult, SummaryResult } from '../ops/results.ts';
-import { runOperation, setMode } from '../state/actions.ts';
+import { removeMyData, runOperation, setMode } from '../state/actions.ts';
 import { getState, setState, useStore, type OutboundRecord } from '../state/store.ts';
 
 const BAR_AREA = 150;
 
-function downloadCsv(csv: string) {
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+/** Saves a CSV. The link is attached to the page and the file address is kept alive for a moment, because some browsers cancel the download if either is missing. */
+function downloadCsv(csv: string, name = 'transactions.csv') {
+  const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'transactions.csv';
+  a.download = name;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, 1000);
+}
+
+function exportName(fileName: string | undefined): string {
+  if (!fileName) return 'transactions.csv';
+  return `${fileName.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9._-]+/g, '_')}-export.csv`;
 }
 
 const NOUN: Record<string, string> = {
@@ -278,9 +290,15 @@ export function VaultView() {
     if (!results.insights && !inFlight.insights) void runOperation('insights');
   }, [mode]);
 
+  const source = useStore((s) => s.vault?.source);
+  const fileName = useStore((s) => s.vault?.fileName);
+  const count = useStore((s) => s.vault?.transactions.length ?? 0);
+  const remembered = useStore((s) => s.remembered);
+  const error = useStore((s) => s.errors.export);
+
   const doExport = async () => {
     const r = (await runOperation('export')) as ExportResult | undefined;
-    if (r?.csv) downloadCsv(r.csv);
+    if (r?.csv) downloadCsv(r.csv, exportName(fileName));
   };
   const doShare = async () => {
     if (getState().mode === 'protected') {
@@ -308,6 +326,21 @@ export function VaultView() {
           <Button variant="primary" onClick={() => void doShare()} disabled={busy.share}>Share report</Button>
         </div>
       </header>
+      {source === 'imported' ? (
+        <div className="banner banner--own" role="status">
+          <span className="t-body banner__text">
+            <strong>Your statement</strong> · {fileName} · {count.toLocaleString('en-IN')} transactions.{' '}
+            {remembered === false ? 'This browser would not store it, so it will be gone when you close the page.' : 'Kept only in this browser. Nothing was uploaded.'}
+          </span>
+          <Button onClick={() => { if (window.confirm('Remove your statement from this device and go back to the sample?')) void removeMyData(); }}>Remove my data</Button>
+        </div>
+      ) : (
+        <div className="banner" role="status">
+          <span className="t-body banner__text"><strong>Sample data</strong> · a made-up person, for the demo. Import your own statement to use your own.</span>
+          <Button onClick={() => setState({ view: 'import' })}>Import statement</Button>
+        </div>
+      )}
+      {error && <p className="t-body notice notice--bad" role="alert">Export failed: {error}</p>}
       <Receipt />
       <div className="vault-grid">
         <Insights />
