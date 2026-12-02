@@ -1,5 +1,6 @@
 import { detect, KIND_CLASS, type DetectionKind } from './detect.ts';
 import { tagNames } from './gazetteer.ts';
+import type { Tagger } from './tagger.ts';
 import type { Header, ImportedRow } from './statement.ts';
 import type { SensitivityClass, Span, SpanLabel } from './types.ts';
 
@@ -8,12 +9,13 @@ import type { SensitivityClass, Span, SpanLabel } from './types.ts';
  * cautious answer for each piece wins:
  *
  *   validators  checksum- and pattern-based detectors for Aadhaar, PAN, phone, UPI, card...
- *   names       a list of common first names (the on-device model's interface, for now)
+ *   names       a list of common first names
+ *   model       the on-device tagger, which also catches names the list does not know and employers
  *   columns     what a column is, from its heading and the shape of its values
  *
  * It is tuned for recall: when unsure it flags.
  */
-export type Layer = 'validators' | 'names' | 'columns';
+export type Layer = 'validators' | 'names' | 'model' | 'columns';
 
 export interface CellFinding {
   /** Index into the parsed rows. */
@@ -77,7 +79,7 @@ function profileColumns(rows: string[][], header: Header): ColumnProfile[] {
 
 interface Span2 { start: number; end: number; kind: string; layer: Layer; confidence: number; reason: string; cls: SensitivityClass }
 
-function spansIn(text: string, asReference: boolean): Span2[] {
+function spansIn(text: string, asReference: boolean, tagger?: Tagger): Span2[] {
   const prefix = asReference ? 'REF ' : '';
   const out: Span2[] = detect(prefix + text).map((d) => ({
     start: d.start - prefix.length, end: d.end - prefix.length, kind: d.kind, layer: 'validators' as const,
@@ -88,6 +90,14 @@ function spansIn(text: string, asReference: boolean): Span2[] {
   for (const n of tagNames(text)) {
     out.push({ start: n.start, end: n.end, kind: n.kind, layer: 'names', confidence: 0.8, reason: 'A common first name', cls: 'direct_identifier' });
   }
+  if (tagger && !asReference) {
+    for (const m of tagger.spans(text)) {
+      out.push({
+        start: m.start, end: m.end, kind: m.kind, layer: 'model', confidence: 0.9, cls: 'direct_identifier',
+        reason: m.kind === 'ORG' ? 'An employer name, found by the on-device model' : 'A name, found by the on-device model',
+      });
+    }
+  }
   // Where two spans overlap, the more cautious class wins, then the more confident.
   out.sort((a, b) => RANK[b.cls] - RANK[a.cls] || b.confidence - a.confidence || a.start - b.start);
   const kept: Span2[] = [];
@@ -95,7 +105,7 @@ function spansIn(text: string, asReference: boolean): Span2[] {
   return kept.sort((a, b) => a.start - b.start);
 }
 
-export function classifyStatement(rows: string[][], header: Header, imported: ImportedRow[]): Classification {
+export function classifyStatement(rows: string[][], header: Header, imported: ImportedRow[], tagger?: Tagger): Classification {
   const columns = profileColumns(rows, header);
   const findings: CellFinding[] = [];
   const textColumns = columns.filter((p) => p.cls === 'direct_identifier' || p.col === header.columns.ref);
@@ -105,7 +115,7 @@ export function classifyStatement(rows: string[][], header: Header, imported: Im
     for (const p of textColumns) {
       const text = r.raw[p.col] ?? '';
       if (!text) continue;
-      for (const s of spansIn(text, p.col === header.columns.ref)) {
+      for (const s of spansIn(text, p.col === header.columns.ref, tagger)) {
         findings.push({
           row: rowIndex, col: p.col, start: s.start, end: s.end, text: text.slice(s.start, s.end), kind: s.kind,
           cls: s.cls, layer: s.layer, confidence: s.confidence, reason: s.reason,
@@ -115,7 +125,7 @@ export function classifyStatement(rows: string[][], header: Header, imported: Im
   }
 
   const direct = new Set(findings.filter((f) => f.cls === 'direct_identifier').map((f) => `${f.kind}\u0000${f.text}`));
-  const byLayer: Record<Layer, number> = { validators: 0, names: 0, columns: 0 };
+  const byLayer: Record<Layer, number> = { validators: 0, names: 0, model: 0, columns: 0 };
   for (const f of findings) byLayer[f.layer]++;
   byLayer.columns = columns.filter((p) => p.cls !== 'non_sensitive' && p.layer === 'columns').length;
   const byKind: Record<string, number> = {};
@@ -138,5 +148,5 @@ export function classifyStatement(rows: string[][], header: Header, imported: Im
 export function narrationSpans(c: Classification, row: ImportedRow, narrationCol: number): Span[] {
   return c.findings
     .filter((f) => f.row === row.row - 1 && f.col === narrationCol && f.cls === 'direct_identifier')
-    .map((f) => ({ start: f.start, end: f.end, label: (f.kind === 'PERSON' || f.kind === 'PHONE' || f.kind === 'PAN' || f.kind === 'UPI_ID' || f.kind === 'EMAIL' || f.kind === 'AADHAAR' || f.kind === 'CARD' ? f.kind : 'ACCOUNT') as SpanLabel }));
+    .map((f) => ({ start: f.start, end: f.end, label: (f.kind === 'PERSON' || f.kind === 'ORG' || f.kind === 'PHONE' || f.kind === 'PAN' || f.kind === 'UPI_ID' || f.kind === 'EMAIL' || f.kind === 'AADHAAR' || f.kind === 'CARD' ? f.kind : 'ACCOUNT') as SpanLabel }));
 }

@@ -247,3 +247,6 @@ h1, h2, p { margin: 0; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .frow__key { width: 80px; }
 }
+
+.names-card { gap: 14px; }
+.names-card h3 { margin: 4px 0 0; }

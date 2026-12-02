@@ -7,6 +7,7 @@ import { decide, LEVELS, type Disclosure, type PolicyOutcome } from '@shared/pol
 import { OPERATIONS, type OperationId } from '@shared/registry.ts';
 import { cryptoRng } from '@shared/transform.ts';
 import { classifyStatement, narrationSpans } from '@shared/sensitivity.ts';
+import { Tagger, type TaggerFile } from '@shared/tagger.ts';
 import { findHeader, toTransactions } from '@shared/statement.ts';
 import type { DemoVault, PolicyMode, Txn } from '@shared/types.ts';
 import { computeInsightsLocal, exportCsvLocal, searchLocal, summaryLocal } from '../ops/local.ts';
@@ -33,6 +34,35 @@ let budget = new BudgetTracker<BenchmarkRequest>(BUDGET_LIMIT);
 const benchmarkCache = new Map<string, BenchmarkResult>();
 // Public cohort statistics, downloaded once and kept on the device.
 let cohortTable: CohortTable | null = null;
+// The on-device tagger, loaded once from this app's own files.
+let tagger: Tagger | null = null;
+let taggerLoading: Promise<void> | null = null;
+
+/** The loaded model, or null. */
+export function getTagger(): Tagger | null {
+  return tagger;
+}
+
+/** Loads the model if it is there. Anything that needs it works without it, with the names list. */
+export function ensureTagger(): Promise<void> {
+  if (tagger || getState().tagger.status === 'missing') return Promise.resolve();
+  taggerLoading ??= (async () => {
+    const t0 = performance.now();
+    try {
+      const res = await fetch('/model/tagger.json');
+      if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) throw new Error('no model');
+      const text = await res.text();
+      tagger = new Tagger(JSON.parse(text) as TaggerFile);
+      const loadMs = performance.now() - t0;
+      const t1 = performance.now();
+      for (let i = 0; i < 5; i++) tagger.spans('UPI/PRIYA/priya@okaxis/123456789');
+      setState({ tagger: { status: 'ready', bytes: text.length, loadMs, latencyMs: (performance.now() - t1) / 5 } });
+    } catch {
+      setState({ tagger: { status: 'missing', bytes: 0, loadMs: 0, latencyMs: null } });
+    }
+  })();
+  return taggerLoading;
+}
 
 export async function loadVault(): Promise<void> {
   const res = await fetch('/demo/suman.json');
@@ -43,7 +73,8 @@ export async function loadVault(): Promise<void> {
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 
 /** Reads and classifies a statement entirely on the device. Nothing is sent anywhere. */
-export function readStatement(text: string, fileName: string): void {
+export async function readStatement(text: string, fileName: string): Promise<void> {
+  await ensureTagger();
   const rows = parseCsv(text);
   const header = findHeader(rows);
   if (!header) {
@@ -55,7 +86,7 @@ export function readStatement(text: string, fileName: string): void {
     setState({ importDraft: null, importError: 'The columns were found, but no transaction rows could be read.' });
     return;
   }
-  const classification = classifyStatement(rows, header, imported);
+  const classification = classifyStatement(rows, header, imported, tagger ?? undefined);
   setState({ importDraft: { fileName, rows, header, imported, skipped, classification }, importError: null });
 }
 
@@ -64,12 +95,12 @@ export async function importFile(file: File): Promise<void> {
     setState({ importDraft: null, importError: 'That file is larger than 5 MB, which is more than a bank statement should be.' });
     return;
   }
-  readStatement(await file.text(), file.name);
+  await readStatement(await file.text(), file.name);
 }
 
 export async function loadSampleStatement(): Promise<void> {
   const res = await fetch('/demo/hdfc_statement_nov.csv');
-  readStatement(await res.text(), 'hdfc_statement_nov.csv');
+  await readStatement(await res.text(), 'hdfc_statement_nov.csv');
 }
 
 export function discardImport(): void {
@@ -274,7 +305,8 @@ async function runProtected(op: OperationId, query: string): Promise<unknown> {
 
   if (op === 'summary') {
     const t0 = performance.now();
-    const plan = buildSummary(txns);
+    await ensureTagger();
+    const plan = buildSummary(txns, tagger);
     const body = JSON.stringify(plan.request);
     const prepMs = performance.now() - t0;
     const sent = await sendDerived('/v1/derived/summary', op, body, prepMs, base, sensitive);

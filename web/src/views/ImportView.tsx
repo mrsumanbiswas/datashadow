@@ -77,6 +77,7 @@ function Drop() {
 
 export function ImportView() {
   const d = useStore((s) => s.importDraft);
+  const model = useStore((s) => s.tagger);
 
   if (!d) {
     return (
@@ -132,7 +133,9 @@ export function ImportView() {
           <h2 className="t-heading">How each item was caught</h2>
           {[
             ['1', 'Validators', 'Aadhaar (checksum), PAN, phone, UPI, card, email, IFSC', `${s.byLayer.validators} found`, 'local'],
-            ['2', 'Names', 'A list of common first names. The on-device model slots in here.', `${s.byLayer.names} found`, 'hybrid'],
+            model.status === 'ready'
+              ? ['2', 'On-device model', `Names and employers, including ones no list knows. ${(model.bytes / 1024).toFixed(0)} KB, about ${(model.latencyMs ?? 0).toFixed(1)} ms per line, run here.`, `${s.byLayer.model} found`, 'hybrid']
+              : ['2', 'Names list', 'A list of common first names. The on-device model was not loaded.', `${s.byLayer.names} found`, 'hybrid'],
             ['3', 'Column profile', 'What a column is, from its heading and what is in it', `${columns.filter((p) => p.cls !== 'non_sensitive').length} columns`, 'derived'],
           ].map(([n, t, desc, count, tone]) => (
             <div key={n} className="layer">
@@ -144,6 +147,9 @@ export function ImportView() {
               <span className="t-mono-sm muted">{count}</span>
             </div>
           ))}
+          {model.status === 'ready' && (
+            <p className="t-body-sm muted">The names list also ran as a backstop and found {s.byLayer.names} more.</p>
+          )}
           <div className="rule">
             <div className="t-label muted">Most cautious result wins</div>
             <div className="t-body-sm">If two layers disagree, the stricter class is kept.</div>

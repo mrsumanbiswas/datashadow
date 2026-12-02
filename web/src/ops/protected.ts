@@ -1,4 +1,5 @@
 import { tagNames } from '@shared/gazetteer.ts';
+import type { Tagger } from '@shared/tagger.ts';
 import {
   amountBand, CATEGORIES, clippedCategoryTotals, maskText, noiseVector, PlaceholderMap, type CategoryVector, type Rng,
 } from '@shared/transform.ts';
@@ -51,7 +52,7 @@ const LINES = 5;
  * bands in place of amounts. It writes the sentence around placeholders; exact amounts
  * and original names are filled back in here.
  */
-export function buildSummary(txns: Txn[]): SummaryPlan {
+export function buildSummary(txns: Txn[], tagger?: Tagger | null): SummaryPlan {
   const month = latestMonthOf(txns);
   const spend = txns.filter((t) => t.amount < 0 && t.date.startsWith(month));
   const map = new PlaceholderMap();
@@ -59,7 +60,7 @@ export function buildSummary(txns: Txn[]): SummaryPlan {
   const sorted = [...spend].sort((a, b) => a.amount - b.amount); // most negative first
   const lines = sorted.slice(0, LINES).map((t, i) => ({
     ref: `T${i + 1}`,
-    text: maskText(t.narration, map, tagNames(t.narration)),
+    text: maskText(t.narration, map, [...tagNames(t.narration), ...(tagger?.spans(t.narration) ?? [])]),
     band_index: amountBand(t.amount, 'medium').index,
   }));
   const lineAmounts = Object.fromEntries(sorted.slice(0, LINES).map((t, i) => [`T${i + 1}`, -t.amount]));

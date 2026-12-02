@@ -90,6 +90,8 @@ export interface State {
   reference: ReferenceTable | null;
   importDraft: ImportDraft | null;
   importError: string | null;
+  /** The on-device model: whether it loaded, how big it is and how long it took. */
+  tagger: { status: 'idle' | 'ready' | 'missing'; bytes: number; loadMs: number; latencyMs: number | null };
 }
 
 let state: State = {
@@ -111,6 +113,7 @@ let state: State = {
   reference: null,
   importDraft: null,
   importError: null,
+  tagger: { status: 'idle', bytes: 0, loadMs: 0, latencyMs: null },
 };
 
 const listeners = new Set<() => void>();

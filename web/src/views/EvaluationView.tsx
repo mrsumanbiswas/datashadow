@@ -1,12 +1,18 @@
+import { useEffect, useMemo } from 'react';
 import { evaluateAdversarial, type AdversarialCases } from '@shared/adversarial.ts';
+import { tagNames } from '@shared/gazetteer.ts';
+import { evaluateNames, type NameCase } from '@shared/names-eval.ts';
 import { decide } from '@shared/policy.ts';
 import { OPERATION_LIST } from '@shared/registry.ts';
 import casesJson from '../../../shared/adversarial-cases.json';
 import curveJson from '../../../eval/results/curve.json';
 import ladderJson from '../../../eval/results/ladder.json';
+import namesJson from '../../../shared/names-eval-cases.json';
+import taggerJson from '../../../eval/results/tagger.json';
 import leakNaive from '../../../eval/results/leak-naive.json';
 import leakProtected from '../../../eval/results/leak-protected.json';
 import { Card, DecisionChip } from '../components/ui.tsx';
+import { ensureTagger, getTagger } from '../state/actions.ts';
 import { useStore } from '../state/store.ts';
 
 /**
@@ -21,6 +27,12 @@ const ladder = ladderJson as unknown as { people: number; randomGuess: number; r
 const curve = curveJson as unknown as { people: number; rows: CurveRow[] };
 const cases = casesJson as unknown as AdversarialCases;
 const adversarial = evaluateAdversarial(cases);
+const nameCases = (namesJson as unknown as { cases: NameCase[] }).cases;
+interface TrainSet { model_int8: { P: { recall: number }; G: { recall: number } }; model_coverage: { char_recall: number; overreach: number }; names_list: { P: { recall: number } } }
+const training = taggerJson as unknown as { parameters: number; sets: Record<string, TrainSet> };
+const TRAIN_ROWS: [string, string][] = [
+  ['val', 'Unseen names, familiar layouts'], ['test_formats', 'Unseen names and unseen layouts'], ['test_reserved', "The generator's own common names"],
+];
 
 const pct = (v: number, d = 2) => `${(v * 100).toFixed(d)}%`;
 const n = (v: number) => v.toLocaleString('en-IN');
@@ -72,7 +84,16 @@ function CurveChart() {
 
 export function EvaluationView() {
   const session = useStore((s) => s.outbound);
-  const live = session.reduce((sum, r) => sum + r.leak.bytes, 0);
+  const sessionBytes = session.reduce((sum, r) => sum + r.leak.bytes, 0);
+  const model = useStore((s) => s.tagger);
+  useEffect(() => { void ensureTagger(); }, []);
+  // Run the shipped model in this browser on the hand-written narrations, next to the names list.
+  const ready = model.status === 'ready';
+  const live = useMemo(() => {
+    const t = ready ? getTagger() : null;
+    if (!t) return null;
+    return { model: evaluateNames(nameCases, (x) => t.spans(x)), list: evaluateNames(nameCases, tagNames) };
+  }, [ready]);
   const r1 = ladder.rungs.find((r) => r.id === 'R1')!;
   const r3 = ladder.rungs.find((r) => r.id === 'R3')!;
 
@@ -152,6 +173,54 @@ export function EvaluationView() {
         </Card>
       </div>
 
+      <Card className="names-card">
+        <h2 className="t-heading">The on-device model: names and employers</h2>
+        <p className="t-body-sm muted">
+          A character-level bidirectional GRU, {n(training.parameters)} parameters, int8, run in this browser with no ML runtime.
+          {model.status === 'ready' && ` ${(model.bytes / 1024).toFixed(0)} KB, loaded in ${model.loadMs.toFixed(0)} ms, about ${(model.latencyMs ?? 0).toFixed(1)} ms per line.`}
+        </p>
+        <h3 className="t-label muted">Run live here, on 55 hand-written narrations with names the list does not know</h3>
+        {live ? (
+          <table className="data live-names">
+            <thead><tr><th></th><th>People found</th><th>Person precision</th><th>Employers found</th><th>Clean lines left alone</th></tr></thead>
+            <tbody>
+              {([['Names list', live.list], ['On-device model', live.model]] as const).map(([label, r]) => (
+                <tr key={label}>
+                  <td>{label}</td>
+                  <td className="t-mono">{r.PERSON.tp} of {r.PERSON.tp + r.PERSON.fn}</td>
+                  <td className="t-mono">{pct(r.PERSON.precision, 0)}</td>
+                  <td className="t-mono">{r.ORG.tp} of {r.ORG.tp + r.ORG.fn}</td>
+                  <td className="t-mono">{r.cleanQuiet} of {r.cleanTotal}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="t-body-sm muted">{model.status === 'missing' ? 'The model file was not found, so the names list is used.' : 'Loading the model…'}</p>
+        )}
+        <h3 className="t-label muted">Recorded at training time, after quantisation, on data it never trained on</h3>
+        <table className="data">
+          <thead><tr><th>Evaluation set</th><th>People found</th><th>Employers found</th><th>Sensitive characters masked</th><th>Ordinary text masked by mistake</th></tr></thead>
+          <tbody>
+            {TRAIN_ROWS.map(([key, label]) => {
+              const s = training.sets[key]!;
+              return (
+                <tr key={key}>
+                  <td>{label}</td>
+                  <td className="t-mono">{pct(s.model_int8.P.recall, 1)}</td>
+                  <td className="t-mono">{pct(s.model_int8.G.recall, 1)}</td>
+                  <td className="t-mono">{pct(s.model_coverage.char_recall, 1)}</td>
+                  <td className="t-mono">{pct(s.model_coverage.overreach, 1)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="t-body-sm muted">
+          Its limit: names unlike anything it trained on, such as Zygmunt or Oluwaseun, are missed. Training names and employers exclude every name and employer the data generator uses, and some layouts and separators are held out entirely.
+        </p>
+      </Card>
+
       <Card>
         <h2 className="t-heading">What each operation does, and what happens offline</h2>
         <p className="t-body-sm muted">Computed live by the policy engine, not written down.</p>
@@ -175,7 +244,7 @@ export function EvaluationView() {
 
       <div className="strip">
         <span className="t-label">This session</span>
-        <span className="t-body">{n(live)} raw sensitive bytes sent from this browser so far, across {session.filter((r) => r.sent).length} request{session.filter((r) => r.sent).length === 1 ? '' : 's'}.</span>
+        <span className="t-body">{n(sessionBytes)} raw sensitive bytes sent from this browser so far, across {session.filter((r) => r.sent).length} request{session.filter((r) => r.sent).length === 1 ? '' : 's'}.</span>
       </div>
 
       <div className="strip strip--col">

@@ -46,3 +46,42 @@ test('the Evaluation page shows exactly what the result files say, and loads not
 
   expect(calls).toEqual([]);
 });
+
+test('the model runs live in the browser and beats the names list on names it has not seen', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForSelector('.bars__bar');
+  const modelRequests: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/model/')) modelRequests.push(new URL(r.url()).pathname); });
+  await page.click('.side__item:has-text("Evaluation")');
+  await expect(page.locator('.live-names')).toContainText('On-device model');
+
+  const rows = await page.locator('.live-names tbody tr').allInnerTexts();
+  const list = rows.find((r) => r.startsWith('Names list'))!;
+  const model = rows.find((r) => r.startsWith('On-device model'))!;
+  const found = (row: string) => Number(/(\d+) of 31/.exec(row)![1]);
+  expect(found(list)).toBeLessThan(10);
+  expect(found(model)).toBeGreaterThan(21);
+  // It is one small static file from this app's own origin, fetched once.
+  expect(modelRequests).toEqual(['/model/tagger.json']);
+  await expect(page.locator('.names-card')).toContainText('Zygmunt');
+});
+
+test('importing a statement uses the model, and catches a name and an employer the list does not know', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForSelector('.bars__bar');
+  await page.click('.side__item:has-text("Import")');
+  const calls: string[] = [];
+  page.on('request', (r) => { if (r.url().startsWith(API) && !new URL(r.url()).pathname.startsWith('/v1/debug/')) calls.push(r.method() + ' ' + new URL(r.url()).pathname); });
+
+  const csv = ['Date,Narration,Withdrawal Amt.,Deposit Amt.',
+    '02/11/26,UPI/KAVISH/kavish@okaxis/123456789,500.00,',
+    '03/11/26,NEFT HAZELNUT ANALYTICS PVT LTD SALARY,,78500.00',
+    '04/11/26,ZOMATO ORDER 9981,486.00,'].join('\n');
+  await page.setInputFiles('input[aria-label="Statement file"]', { name: 's.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await expect(page.locator('.layers')).toContainText('On-device model');
+  const flagged = (await page.locator('.stmt .flag').allInnerTexts()).join(' | ');
+  expect(flagged).toContain('KAVISH');
+  expect(flagged).toContain('HAZELNUT');
+  expect(flagged).not.toContain('ZOMATO');
+  expect(calls).toEqual([]);
+});
