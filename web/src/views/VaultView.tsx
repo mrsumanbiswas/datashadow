@@ -222,7 +222,7 @@ function TxnRow({ t, mode }: { t: Txn; mode: 'protected' | 'naive' }) {
         </div>
       ) : (
         <div className="txn__shadow txn__shadow--safe">
-          <DecisionChip decision="LOCAL" />
+          <span className="redact" style={{ width: `${Math.min(Math.max(t.narration.length, 8), 24)}ch` }} aria-hidden="true" />
           <div className="t-mono-sm muted">not sent</div>
         </div>
       )}
@@ -314,7 +314,7 @@ export function VaultView() {
       <header className="view__head">
         <div>
           <p className="t-label muted">Vault{latest ? ` · ${monthLong(latest)}` : ''}</p>
-          <h1 className="t-display-l">Where your money went</h1>
+          <h1 className="t-display-l">Spending</h1>
         </div>
         <div className="view__actions">
           <div className="seg" role="group" aria-label="Mode">

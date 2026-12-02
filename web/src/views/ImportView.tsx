@@ -103,7 +103,7 @@ export function ImportView() {
         <div>
           <p className="t-label muted">Import · {d.fileName}</p>
           <h1 className="t-display-l">We found {total} sensitive items, before anything left this device</h1>
-          <p className="t-body muted">Detection ran in your browser. Nothing has been uploaded.</p>
+          <p className="t-body muted share__lead">Detection ran in your browser. Nothing has been uploaded.</p>
         </div>
       </header>
 

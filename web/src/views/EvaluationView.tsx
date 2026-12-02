@@ -8,6 +8,7 @@ import casesJson from '../../../shared/adversarial-cases.json';
 import curveJson from '../../../eval/results/curve.json';
 import ladderJson from '../../../eval/results/ladder.json';
 import namesJson from '../../../shared/names-eval-cases.json';
+import namesResults from '../../../eval/results/names.json';
 import taggerJson from '../../../eval/results/tagger.json';
 import leakNaive from '../../../eval/results/leak-naive.json';
 import leakProtected from '../../../eval/results/leak-protected.json';
@@ -81,6 +82,8 @@ function CurveChart() {
     </svg>
   );
 }
+
+const heldOut = (namesResults as unknown as Record<string, { model: ReturnType<typeof evaluateNames> }>)['realistic-3']!.model;
 
 export function EvaluationView() {
   const session = useStore((s) => s.outbound);
@@ -249,7 +252,7 @@ export function EvaluationView() {
 
       <div className="strip strip--col">
         <span className="t-label">Limitations</span>
-        <span className="t-body-sm">All results use synthetic data. The generator writes a person's own phone into bill narrations (92% of people) and own PAN into KYC narrations (45%), which drives the naive results. The attacker holds one particular directory. Names are found by a list, not yet by a model, and residual contextual leakage cannot be ruled out.</span>
+        <span className="t-body-sm">All results use synthetic data. The generator writes a person's own phone into bill narrations (92% of people) and own PAN into KYC narrations (45%), which drives the naive results. The attacker holds one particular directory. Names and employers come from a small model plus word rules: on the last set of realistic narrations it never saw, it finds {heldOut.PERSON.tp} of {heldOut.PERSON.tp + heldOut.PERSON.fn} people and about {Math.round((1 - heldOut.PERSON.precision) * 100)}% of the names it flags are wrong, and employers are reported only on salary lines. Residual contextual leakage cannot be ruled out.</span>
       </div>
     </div>
   );

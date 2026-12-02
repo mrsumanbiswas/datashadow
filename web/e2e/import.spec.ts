@@ -67,7 +67,7 @@ test('saving puts the statement in the vault, and protected actions on it still 
   await page.click('button:has-text("Save to vault")');
 
   // The vault now shows the imported data (three months, not the twelve of the demo).
-  await expect(page.locator('h1')).toContainText('Where your money went');
+  await expect(page.locator('h1')).toContainText('Spending');
   await page.waitForSelector('.bars__bar');
   expect(await page.locator('.bars__bar').count()).toBe(3);
 

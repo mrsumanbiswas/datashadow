@@ -8,7 +8,6 @@ export function EmptyVault() {
     <div className="view">
       <header className="view__head">
         <div>
-          <p className="t-label muted">Vault</p>
           <h1 className="t-display-l">Start with your own data</h1>
           <p className="t-body muted share__lead">
             DataShadow keeps no data of its own. Bring a bank statement, or load a made-up sample to try everything. Either way it stays in this browser.

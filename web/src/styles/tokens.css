@@ -1,23 +1,24 @@
-/* Design tokens, mirrored from the Figma variables (Color / Space / Radius). */
+/* Design tokens. A ledger: white paper, black ink, ruled lines, square corners.
+   Colour is reserved for meaning (local / derived / hybrid / leak), never for decoration. */
 :root {
-  --ds-bg-paper: #e8ecef;
-  --ds-bg-surface: #f6f8f9;
-  --ds-bg-sunken: #d9dfe4;
-  --ds-ink: #0b1015;
-  --ds-ink-muted: #44505b;
-  --ds-ink-faint: #76828d;
-  --ds-on-dark: #e8ecef;
-  --ds-line: #c5cdd4;
-  --ds-line-strong: #0b1015;
+  --ds-bg-paper: #ffffff;
+  --ds-bg-surface: #ffffff;
+  --ds-bg-sunken: #f0f0f2;
+  --ds-ink: #0b0b0c;
+  --ds-ink-muted: #46464c;
+  --ds-ink-faint: #6b6b73;
+  --ds-on-dark: #f4f4f5;
+  --ds-line: #d4d4d9;
+  --ds-line-strong: #0b0b0c;
 
-  --ds-local: #0f7b5f;
-  --ds-local-bg: #d3ebe3;
-  --ds-derived: #a16207;
-  --ds-derived-bg: #f3e7bf;
-  --ds-hybrid: #2740d1;
-  --ds-hybrid-bg: #dce1f8;
-  --ds-leak: #e0312b;
-  --ds-leak-bg: #f9d9d6;
+  --ds-local: #006f47;
+  --ds-local-bg: #e3f3eb;
+  --ds-derived: #96560a;
+  --ds-derived-bg: #fbeed8;
+  --ds-hybrid: #1d3fd1;
+  --ds-hybrid-bg: #e2e7fb;
+  --ds-leak: #cf0a1c;
+  --ds-leak-bg: #fde4e7;
 
   --ds-space-1: 4px;
   --ds-space-2: 8px;
@@ -28,24 +29,24 @@
   --ds-space-7: 48px;
   --ds-space-8: 64px;
 
-  --ds-radius-sm: 2px;
-  --ds-radius-md: 6px;
-  --ds-radius-lg: 12px;
+  --ds-radius-sm: 0;
+  --ds-radius-md: 0;
+  --ds-radius-lg: 0;
   --ds-radius-full: 999px;
 
-  --ds-font-display: 'Space Grotesk Variable', system-ui, sans-serif;
-  --ds-font-ui: 'Space Grotesk Variable', system-ui, sans-serif;
-  --ds-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --ds-font-display: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --ds-font-ui: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --ds-font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
 }
 
-/* Type styles, mirrored from the Figma text styles. */
-.t-display-xl { font: 700 60px/64px var(--ds-font-display); letter-spacing: -0.045em; }
-.t-display-l { font: 700 40px/46px var(--ds-font-display); letter-spacing: -0.04em; }
-.t-display-m { font: 700 28px/34px var(--ds-font-display); letter-spacing: -0.035em; }
-.t-heading { font: 700 16px/24px var(--ds-font-ui); letter-spacing: -0.01em; }
-.t-body { font: 400 14px/22px var(--ds-font-ui); }
-.t-body-sm { font: 400 12px/18px var(--ds-font-ui); }
-.t-label { font: 700 11px/14px var(--ds-font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+/* Type styles. */
+.t-display-xl { font: 800 60px/62px var(--ds-font-display); letter-spacing: -0.04em; }
+.t-display-l { font: 800 38px/42px var(--ds-font-display); letter-spacing: -0.035em; }
+.t-display-m { font: 800 26px/30px var(--ds-font-display); letter-spacing: -0.03em; }
+.t-heading { font: 700 16px/22px var(--ds-font-ui); letter-spacing: -0.005em; }
+.t-body { font: 400 15px/23px var(--ds-font-ui); }
+.t-body-sm { font: 400 13px/19px var(--ds-font-ui); }
+.t-label { font: 400 11px/14px var(--ds-font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
 .t-mono { font: 400 13px/20px var(--ds-font-mono); }
 .t-mono-sm { font: 400 11px/16px var(--ds-font-mono); }
-.t-mono-strong { font: 500 13px/20px var(--ds-font-mono); }
+.t-mono-strong { font: 700 13px/20px var(--ds-font-mono); }

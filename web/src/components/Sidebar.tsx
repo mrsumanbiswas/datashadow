@@ -29,7 +29,7 @@ export function Sidebar() {
     <aside className="side">
       <div>
         <div className="side__brand"><Wordmark /></div>
-        <div className="t-body-sm side__tag">Your data stays yours.</div>
+        <div className="t-body-sm side__tag">Zero-trust finance vault</div>
       </div>
       <nav className="side__nav" aria-label="Main">
         {NAV.map((n) => (

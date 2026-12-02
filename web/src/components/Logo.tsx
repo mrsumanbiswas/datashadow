@@ -14,10 +14,10 @@ export function LogoMark({ size = 32 }: { size?: number }) {
         <circle cx="26" cy="26" r="19.5" fill="#000" />
       </mask>
       <circle
-        cx="40" cy="40" r="16" fill="none" stroke="var(--ds-local)" strokeWidth="4.5"
+        cx="40" cy="40" r="16" fill="none" stroke="var(--logo-ring, var(--ds-local))" strokeWidth="4.5"
         strokeDasharray="4.4 3.978" transform="rotate(-8 40 40)" mask={`url(#${cut})`}
       />
-      <circle cx="26" cy="26" r="16" fill="var(--ds-ink)" />
+      <circle cx="26" cy="26" r="16" fill="var(--logo-disc, var(--ds-ink))" />
     </svg>
   );
 }
