@@ -28,9 +28,13 @@ picking the right person, with ties broken at random. Random guessing is
 | R2 | R1, plus phones, PANs and UPI IDs masked inside narrations |
 | R3 | R2, plus dates reduced to months and amounts to bands |
 | R4* | R3, plus names and employers masked from a word list |
+| R4m | R3, plus names and employers masked by the shipped on-device model and the names list |
 
-R4\* is an **upper bound standing in for the on-device model**, not the model:
-the word list is built from the same lexicon that generated the data.
+R4\* is an **upper bound**, not a detector: the word list is built from the same
+lexicon that generated the data. R4m is the real thing: the 115k-parameter int8
+model that ships in the app, run over every narration. It was trained on names,
+employers and layouts disjoint from the ones in this data, so the people it reads
+here are names it never saw.
 
 **Results (top-1 re-identification).**
 
@@ -41,6 +45,7 @@ the word list is built from the same lexicon that generated the data.
 | R2 | 70.00% | 0.40% | 15.50% | 2 |
 | R3 | 1.20% | 0.40% | 0.15% | 112 |
 | R4\* | 0.15% | 0.05% | 0.15% | 1,024 |
+| R4m | 0.15% | 0.05% | 0.15% | 1,024 |
 
 **What this shows.**
 
@@ -51,7 +56,45 @@ the word list is built from the same lexicon that generated the data.
   employer name still singles out 70%. Generalising amounts is what breaks it.
 - Once amounts and dates are generalised, masking names and employers adds
   little further protection against this attacker. Its value is in not sending
-  third parties' names at all, which this metric does not capture.
+  third parties' names at all, which this metric does not capture. The real
+  model matches the upper bound here, so on this attacker it costs nothing.
+
+## The on-device name and employer model
+
+`python3 data/ner/train.py` (training), `data/tests/test_ner.py` (leak checks),
+`eval/results/tagger.json` (recorded metrics)
+
+A character-level BiGRU (2 layers, 64 hidden units, 115,619 parameters) tags each
+character as person, employer or neither. Weights are quantised to int8 and shipped
+as one 157 KB file that the browser runs in plain TypeScript. The TypeScript
+inference is tested against the Python reference on exported vectors.
+
+Training data is synthetic narrations from invented names and employers. The test
+sets are built to be unlike the training set: `test_reserved` uses names and
+employers that are never in training, `test_formats` uses layouts and separators
+that are never in training. `test_ner.py` fails if any word leaks between them
+(an earlier version leaked a few, and its numbers were thrown away).
+
+| Set (int8) | Person precision / recall | Employer precision / recall |
+|---|---|---|
+| val (new names, known layouts) | 0.980 / 0.989 | 0.845 / 0.962 |
+| test_formats (unseen layouts) | 0.966 / 0.971 | 0.988 / 1.000 |
+| test_reserved (unseen names and employers) | 0.745 / 0.775 | 0.625 / 0.849 |
+
+The hard row is the honest one: with names it has never seen, about three in four
+are found.
+
+Independent check on 55 hand-written narrations (`shared/names-eval-cases.json`),
+compared with the names list:
+
+| | People found | Person precision | Employers found | Ordinary lines left quiet |
+|---|---|---|---|---|
+| Model | 25 of 31 | 0.89 | 6 of 8 | 15 of 16 |
+| Names list | 6 of 31 | 0.75 | 0 of 8 | 16 of 16 |
+
+Known failures: names unlike the training set (Oluwaseun, Zygmunt, Annapurna,
+Yusuf), a name clipped at its last letters (Solomo), a month read as a name
+("RENT NOV"). The Evaluation page runs this comparison live in the browser.
 
 ## Privacy against accuracy for uploading a noised vector
 

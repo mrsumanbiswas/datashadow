@@ -134,6 +134,31 @@
           "salary amount": 1
         }
       }
+    },
+    {
+      "id": "R4m",
+      "name": "R3 + names/employers masked by the on-device model and names list (real, unseen names)",
+      "all": {
+        "top1": 0.0015,
+        "medianSet": 1024,
+        "evidence": {
+          "salary amount": 1
+        }
+      },
+      "text": {
+        "top1": 0.0005,
+        "medianSet": 2000,
+        "evidence": {
+          "none": 1
+        }
+      },
+      "amounts": {
+        "top1": 0.0015,
+        "medianSet": 1024,
+        "evidence": {
+          "salary amount": 1
+        }
+      }
     }
   ]
 }

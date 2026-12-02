@@ -9,8 +9,11 @@
  *   R1  drop the id        what a careful developer does: remove obvious id fields, keep the rest
  *   R2  mask identifiers   R1 plus phones, PANs and UPI IDs replaced inside narrations
  *   R3  generalise         R2 plus dates to months and amounts to bands
- *   R4* gazetteer          R3 plus names and employers masked from a word list. This is an
- *                          UPPER BOUND stand-in for the on-device model, not the model.
+ *   R4* gazetteer          R3 plus names and employers masked from a word list built from the
+ *                          same lexicon that generated the data. An optimistic UPPER BOUND.
+ *   R4m model              R3 plus names and employers masked by the shipped on-device model
+ *                          and the names list. The model never saw the generator's names or
+ *                          employers in training, so this is the real measurement.
  *
  * The attacker does not use our leak scanner or detector. It reads the payload with its
  * own extraction and scores candidates by how rare each matching attribute is.
@@ -18,6 +21,8 @@
  * Run from the repository root:  node eval/ladder.ts
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tagNames } from '../shared/gazetteer.ts';
+import { Tagger, type TaggerFile } from '../shared/tagger.ts';
 import { amountBand, maskText, PlaceholderMap, type ExtraSpan } from '../shared/transform.ts';
 import type { Person } from '../shared/types.ts';
 
@@ -64,6 +69,17 @@ function gazetteerSpans(text: string): ExtraSpan[] {
   return out;
 }
 
+const model = new Tagger(JSON.parse(readFileSync('web/public/model/tagger.json', 'utf8')) as TaggerFile);
+const spanCache = new Map<string, ExtraSpan[]>();
+function modelSpans(text: string): ExtraSpan[] {
+  let s = spanCache.get(text);
+  if (!s) {
+    s = [...tagNames(text), ...model.spans(text)];
+    spanCache.set(text, s);
+  }
+  return s;
+}
+
 type Rung = { id: string; name: string; build: (p: Person) => Payload };
 
 const rows = (p: Person) => txnsOf.get(p.id) ?? [];
@@ -87,6 +103,13 @@ const RUNGS: Rung[] = [
     build: (p) => rows(p).map((t) => ({
       date: t.date.slice(0, 7), amount: { label: amountBand(t.amount, 'medium').label }, category: t.category,
       narration: maskText(t.narration, new PlaceholderMap(), gazetteerSpans(t.narration)),
+    })),
+  },
+  {
+    id: 'R4m', name: 'R3 + names/employers masked by the on-device model and names list (real, unseen names)',
+    build: (p) => rows(p).map((t) => ({
+      date: t.date.slice(0, 7), amount: { label: amountBand(t.amount, 'medium').label }, category: t.category,
+      narration: maskText(t.narration, new PlaceholderMap(), modelSpans(t.narration)),
     })),
   },
 ];

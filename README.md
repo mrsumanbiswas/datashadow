@@ -38,9 +38,10 @@ flowchart LR
   G -.-> PUB
 ```
 
-1. **Sensitivity engine.** Three layers, most cautious result wins: checksum and
+1. **Sensitivity engine.** Layers, most cautious result wins: checksum and
    pattern validators (Aadhaar, PAN, phone, UPI, cards, IFSC, email), a names
-   list, and a column profile from the heading and the shape of the values.
+   list, a tiny on-device model that tags names and employers, and a column
+   profile from the heading and the shape of the values.
 2. **Policy engine.** A rule table, not a model, so every decision has a rule id
    and a reason. It classifies each operation as computable on the device or
    needing something only the server holds, honours the privacy level and
@@ -105,9 +106,12 @@ instead of uploading anything.
 
 - All data is synthetic. The generator writes a person's own phone into bill
   narrations and their own PAN into KYC narrations, which drives the naive results.
-- Names are found by a list of common first names, not yet by a trained model, so
-  an uncommon name is missed. The rule layer's other known gaps are listed in the
-  evaluation.
+- Names and employers are found by a small on-device model (115k parameters, 157 KB,
+  int8). On 55 hand-written narrations it finds 25 of 31 people (the names list
+  finds 6) and 6 of 8 employers, with 3 false alarms on people and 1 on 16 ordinary
+  lines. It misses names unlike its training data (for example Oluwaseun, Zygmunt)
+  and can clip a name's last letters. The rule layer's other known gaps are listed
+  in the evaluation.
 - The k-anonymity check uses a synthetic reference sample. In production it would
   be census-style aggregate counts.
 - Shared reports are held in server memory for 24 hours. There is no database yet.
