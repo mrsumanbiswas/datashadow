@@ -109,11 +109,13 @@ instead of uploading anything.
 - All data is synthetic. The generator writes a person's own phone into bill
   narrations and their own PAN into KYC narrations, which drives the naive results.
 - Names and employers are found by a small on-device model (115k parameters, 157 KB,
-  int8). On 55 hand-written narrations it finds 25 of 31 people (the names list
-  finds 6) and 6 of 8 employers, with 3 false alarms on people and 1 on 16 ordinary
-  lines. It misses names unlike its training data (for example Oluwaseun, Zygmunt)
-  and can clip a name's last letters. The rule layer's other known gaps are listed
-  in the evaluation.
+  int8) plus word-level rules that drop ordinary banking words, places and brands.
+  On 69 realistic narrations from several banks that it was never tuned against, it
+  finds 9 of 12 people (the names list finds 1) and 6 of 6 employers, but about one
+  in three of the names it flags is wrong, and 3 of 69 ordinary lines still trigger
+  something. The network alone is not usable: it left only 13 of those 69 ordinary
+  lines quiet. It misses names unlike its training data, and employers are only
+  reported on salary lines. Numbers for every test set are in `eval/results/names.json`.
 - The k-anonymity check uses a synthetic reference sample. In production it would
   be census-style aggregate counts.
 - Shared reports are held in server memory for 24 hours. There is no database yet.

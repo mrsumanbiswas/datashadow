@@ -101,6 +101,10 @@ def _vocab_words():
 
 
 NEG_ALL = _vocab_words()
+# Hard negatives (ordinary words and company-shaped merchants in name positions) were tried to
+# cut false alarms. They made the raw network quieter but also made it miss real names, so the
+# shipped model is trained without them. Off by default; `--hard-negatives` turns them on.
+HARD_NEGATIVES = False
 SUFFIXES = ["PVT LTD", "LTD", "LIMITED", "INDIA", "SERVICES", "TECHNOLOGIES", "PRIVATE LIMITED", "AND CO", ""]
 
 
@@ -302,8 +306,8 @@ def compose(r, p, s, seps, with_name=None, with_org=None):
     """Random layout. A name or an employer appears with some probability, anywhere."""
     sep = r.choice(seps)
     parts = [(r.choice(LEAD), "O")]
-    kinds = r.sample(["ref", "bank", "vpa", "note", "merchant", "city", "month", "note", "ref", "vocab", "vocab", "vocab", "brandco", "brandco"], r.randint(1, 4))
-    has_name = r.random() < 0.55 if with_name is None else with_name
+    kinds = r.sample(["ref", "bank", "vpa", "note", "merchant", "city", "month", "note", "ref"] + (["vocab", "brandco"] if HARD_NEGATIVES else []), r.randint(1, 4))
+    has_name = r.random() < (0.62 if HARD_NEGATIVES else 0.55) if with_name is None else with_name
     has_org = (not has_name) and (r.random() < 0.55 if with_org is None else with_org)
     body = [_field(r, p, s, k) for k in kinds]
     if has_name:
@@ -321,7 +325,7 @@ def compose(r, p, s, seps, with_name=None, with_org=None):
         body.insert(pos, (org, "G"))
         cue = r.choice(CUE_PAY)
         body.insert(r.choice([pos, pos + 1]) if r.random() < 0.5 else min(pos + 1, len(body)), (cue, "O"))
-    if not has_org and r.random() < 0.2:
+    if HARD_NEGATIVES and not has_org and r.random() < 0.1:
         body.insert(r.randint(0, len(body)), _field(r, p, s, "orgdecoy"))
     parts.extend(body)
     out = []
@@ -372,7 +376,10 @@ def main():
     ap.add_argument("--train", type=int, default=160000)
     ap.add_argument("--eval", type=int, default=8000)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--hard-negatives", action="store_true", help="add ordinary-word negatives (tried, not shipped)")
     a = ap.parse_args()
+    global HARD_NEGATIVES
+    HARD_NEGATIVES = a.hard_negatives
     pools = Pools()
     rng = random.Random(a.seed)
     train_t = [t for t in TEMPLATES if t.template_name not in HELD_OUT_TEMPLATES]

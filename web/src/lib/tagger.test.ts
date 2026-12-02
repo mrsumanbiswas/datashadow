@@ -4,6 +4,10 @@ import { evaluateNames, type NameCase } from '@shared/names-eval.ts';
 import { Tagger, type TaggerFile } from '@shared/tagger.ts';
 import casesJson from '../../../shared/names-eval-cases.json';
 import metrics from '../../../eval/results/tagger.json';
+import namesResults from '../../../eval/results/names.json';
+import realistic1 from '../../../shared/names-eval-realistic.json';
+import realistic2 from '../../../shared/names-eval-realistic-2.json';
+import realistic3 from '../../../shared/names-eval-realistic-3.json';
 import modelJson from '../../public/model/tagger.json';
 
 const file = modelJson as unknown as TaggerFile;
@@ -113,5 +117,36 @@ describe('the word-level rules around the network', () => {
   it('does not silence a real person because of a word they share with a brand', () => {
     const line = 'UPI/CR/430112345693/RAJESH KUMAR/rajesh@okhdfcbank/Lunch';
     expect(tagger.spans(line).map((s) => line.slice(s.start, s.end))).toContain('RAJESH KUMAR');
+  });
+});
+
+describe('on realistic narrations from several banks, scored with the rules in place', () => {
+  const sets = namesResults as unknown as Record<string, { model: ReturnType<typeof evaluateNames>; raw_network: ReturnType<typeof evaluateNames>; names_list: ReturnType<typeof evaluateNames> }>;
+  const live = (file: unknown) => evaluateNames((file as { cases: NameCase[] }).cases, (t) => tagger.spans(t));
+
+  it('the recorded results match what the code gives now', () => {
+    expect(live(realistic1)).toEqual(sets['realistic-1']!.model);
+    expect(live(realistic2)).toEqual(sets['realistic-2']!.model);
+    expect(live(realistic3)).toEqual(sets['realistic-3']!.model);
+  });
+  it('finds most people and every employer on the set it was never tuned against', () => {
+    const m = sets['realistic-3']!.model;
+    expect(m.PERSON.recall).toBeGreaterThanOrEqual(0.7);
+    expect(m.PERSON.precision).toBeGreaterThanOrEqual(0.6);
+    expect(m.ORG.recall).toBeGreaterThanOrEqual(0.8);
+  });
+  it('leaves nearly every ordinary line alone', () => {
+    for (const id of ['realistic-1', 'realistic-2', 'realistic-3']) {
+      const m = sets[id]!.model;
+      expect(m.cleanQuiet / m.cleanTotal, id).toBeGreaterThanOrEqual(0.95);
+    }
+  });
+  it('the rules are what make it usable: the raw network alone is not', () => {
+    const raw = sets['realistic-3']!.raw_network;
+    expect(raw.cleanQuiet / raw.cleanTotal).toBeLessThan(0.5);
+    expect(sets['realistic-3']!.model.PERSON.precision).toBeGreaterThan(raw.PERSON.precision + 0.3);
+  });
+  it('beats the names list on people by a wide margin', () => {
+    expect(sets['realistic-3']!.model.PERSON.recall).toBeGreaterThan(sets['realistic-3']!.names_list.PERSON.recall + 0.4);
   });
 });

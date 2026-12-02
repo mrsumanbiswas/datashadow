@@ -197,6 +197,7 @@ def main():
     ap.add_argument("--emb", type=int, default=32)
     ap.add_argument("--layers", type=int, default=2)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--pos-weight", type=float, default=2.0, help="loss weight of the name and employer tags against nothing: higher favours recall")
     ap.add_argument("--limit", type=int, default=0, help="use only this many training rows (smoke test)")
     ap.add_argument("--eval-limit", type=int, default=3000)
     ap.add_argument("--checkpoint", default="out/ner/model.pt")
@@ -219,7 +220,7 @@ def main():
     steps = a.epochs * math.ceil(len(data["train"]) / 256)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=3e-3, total_steps=steps)
     # Names and employers are the minority class, so weight them up a little.
-    loss_fn = nn.CrossEntropyLoss(ignore_index=-100, weight=torch.tensor([1.0, 2.0, 2.0]).to(device))
+    loss_fn = nn.CrossEntropyLoss(ignore_index=-100, weight=torch.tensor([1.0, a.pos_weight, a.pos_weight]).to(device))
 
     t0 = time.time()
     if a.resume:

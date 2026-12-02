@@ -1,0 +1,461 @@
+{
+ "note": "Third held-out set of realistic narrations: merchants, cities, banks and everyday words chosen to be absent from the vocabulary list and from the earlier sets, written before the retrained model's results were seen. The final check. Employers are only labelled on salary lines.",
+ "cases": [
+  {
+   "text": "UPI/DR/450312345601/PEPPERFRY FURNITURE/pepperfry@ybl/Chair",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/450312345602/FIRSTCRY BRAINBEES/firstcry@icici/Order",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/450312345603/BOAT LIFESTYLE/boat@okaxis/Earbuds",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/450312345604/WAKEFIT INNOVATIONS/wakefit@hdfcbank/Mattress",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/450312345605/URBAN COMPANY HOME SERVICES/urbanco@ybl/Cleaning",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/450312345606/CULT FIT MEMBERSHIP/cultfit@paytm/Gym",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/450312345607/KUVERA INVEST/kuvera@icici/SIP",
+   "spans": []
+  },
+  {
+   "text": "POS 4411XXXXXXXX6620 PVR INOX CINEMAS UDAIPUR",
+   "spans": []
+  },
+  {
+   "text": "POS 5260XXXXXXXX1175 FABINDIA OVERSEAS MADURAI",
+   "spans": []
+  },
+  {
+   "text": "POS 6082XXXXXXXX9034 MORE SUPERMARKET THIRUVALLA",
+   "spans": []
+  },
+  {
+   "text": "ECOM PUR/PORTER LOGISTICS/BENGALURU",
+   "spans": []
+  },
+  {
+   "text": "ECOM PUR/SHADOWFAX TECHNOLOGIES/GURGAON",
+   "spans": []
+  },
+  {
+   "text": "ATM WDL AU SMALL FINANCE ATM RAJKOT 2208",
+   "spans": []
+  },
+  {
+   "text": "CASH WDL UJJIVAN BANK ATM SHILLONG",
+   "spans": []
+  },
+  {
+   "text": "CASH WITHDRAWAL BANDHAN BANK ATM SILCHAR",
+   "spans": []
+  },
+  {
+   "text": "ATM-FINO-JAMNAGAR-4420-CASH",
+   "spans": []
+  },
+  {
+   "text": "BIL/BPAY/002341/TORRENT POWER AHMEDABAD",
+   "spans": []
+  },
+  {
+   "text": "BIL/BPAY/002342/GUJARAT GAS COMPANY",
+   "spans": []
+  },
+  {
+   "text": "BIL/ONL/002343/HATHWAY CABLE BROADBAND",
+   "spans": []
+  },
+  {
+   "text": "BIL/BPAY/002344/INDRAPRASTHA GAS DELHI",
+   "spans": []
+  },
+  {
+   "text": "BILLDESK/BHARTI HEXACOM/9988776655",
+   "spans": []
+  },
+  {
+   "text": "NACH-DR-ADITYA BIRLA SUN LIFE PREMIUM",
+   "spans": []
+  },
+  {
+   "text": "NACH-DR-MIRAE ASSET MUTUAL FUND SIP",
+   "spans": []
+  },
+  {
+   "text": "ACH D- L AND T FINANCE-EMI 90112",
+   "spans": []
+  },
+  {
+   "text": "ACH D- MANAPPURAM GOLD LOAN INTEREST",
+   "spans": []
+  },
+  {
+   "text": "EMI 7 OF 12 SAMSUNG MOBILE PURCHASE",
+   "spans": []
+  },
+  {
+   "text": "CC PAYMENT SBI CARD 7788",
+   "spans": []
+  },
+  {
+   "text": "CREDIT CARD STATEMENT PAYMENT INDUSIND",
+   "spans": []
+  },
+  {
+   "text": "INTEREST CAPITALISED SAVINGS Q4 2026",
+   "spans": []
+  },
+  {
+   "text": "INT PD ON RD 330045 MATURITY",
+   "spans": []
+  },
+  {
+   "text": "IMPS CHARGES FOR NOV 2026",
+   "spans": []
+  },
+  {
+   "text": "PROCESSING FEE PERSONAL LOAN",
+   "spans": []
+  },
+  {
+   "text": "OVERLIMIT FEE CREDIT CARD",
+   "spans": []
+  },
+  {
+   "text": "CHQ RETURN CHARGES OCT",
+   "spans": []
+  },
+  {
+   "text": "CLEARING CHQ 440021 DEPOSIT VISAKHAPATNAM",
+   "spans": []
+  },
+  {
+   "text": "NEFT DR-HDFC0004455-ROHINI CHATTERJEE-RENT DEC",
+   "spans": [
+    [
+     20,
+     37,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT CR-ICIC0007788-VENKATESH PRASAD-REFUND",
+   "spans": [
+    [
+     20,
+     36,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "IMPS-P2A-450399887711-IMTIAZ AHMED-HDFC-FOOD",
+   "spans": [
+    [
+     22,
+     34,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/CR/450312345610/LAVANYA NAIDU/lavanya@okaxis/Gift",
+   "spans": [
+    [
+     20,
+     33,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/DR/450312345611/PRANAV KAPOOR/pranav@ybl/Trip",
+   "spans": [
+    [
+     20,
+     33,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/DR/450312345612/NANDINI/nandini@paytm/Lunch",
+   "spans": [
+    [
+     20,
+     27,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/CR/450312345613/HARJEET GILL/harjeet@oksbi/Dues",
+   "spans": [
+    [
+     20,
+     32,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "TRANSFER TO MADHURI KULKARNI SBI 44123",
+   "spans": [
+    [
+     12,
+     28,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "FUND TRANSFER FROM BASAVARAJ PATIL",
+   "spans": [
+    [
+     19,
+     34,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "TO TRANSFER-UPI/DR/450312345614/RIZWAN/rizwan@icici",
+   "spans": [
+    [
+     32,
+     38,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "BY TRANSFER-NEFT*SBIN*N4511*DINESH PANDEY",
+   "spans": [
+    [
+     28,
+     41,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "MRS PADMA IYENGAR RENT DEPOSIT",
+   "spans": [
+    [
+     4,
+     17,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "SALARY NOV 2026 NEFT CR WILLOWBROOK SYSTEMS PVT LTD",
+   "spans": [
+    [
+     24,
+     51,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT-N20261130-HARVESTMOON DIGITAL LLP-SALARY",
+   "spans": [
+    [
+     15,
+     38,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "PAYROLL CR-STONEHAVEN RESEARCH LIMITED-NOV",
+   "spans": [
+    [
+     11,
+     38,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "SAL CREDIT BRIARWOOD CAPITAL PRIVATE LIMITED",
+   "spans": [
+    [
+     11,
+     44,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT CR SALARY COPPERLEAF FOODS PVT LTD 11/2026",
+   "spans": [
+    [
+     15,
+     39,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "CREDIT SALARY FOR NOV 2026 GREENHOLLOW NETWORKS LTD",
+   "spans": [
+    [
+     27,
+     51,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "PHONEPE WALLET LOAD",
+   "spans": []
+  },
+  {
+   "text": "PAYZAPP WALLET TOPUP",
+   "spans": []
+  },
+  {
+   "text": "FREECHARGE BALANCE ADD",
+   "spans": []
+  },
+  {
+   "text": "SIMPL PAY LATER REPAYMENT",
+   "spans": []
+  },
+  {
+   "text": "LIMEROAD FASHION ORDER",
+   "spans": []
+  },
+  {
+   "text": "PURPLLE BEAUTY ORDER",
+   "spans": []
+  },
+  {
+   "text": "GROFERS DELIVERY ORDER",
+   "spans": []
+  },
+  {
+   "text": "DUNZO DAILY DELIVERY",
+   "spans": []
+  },
+  {
+   "text": "YATRA ONLINE BOOKING",
+   "spans": []
+  },
+  {
+   "text": "ABHIBUS RIDE TICKET",
+   "spans": []
+  },
+  {
+   "text": "OLA ELECTRIC SERVICE",
+   "spans": []
+  },
+  {
+   "text": "CHAAYOS COFFEE RESTAURANT",
+   "spans": []
+  },
+  {
+   "text": "HALDIRAMS SNACKS FOODS",
+   "spans": []
+  },
+  {
+   "text": "LENSKART VISION CHECK",
+   "spans": []
+  },
+  {
+   "text": "MANIPAL HOSPITALS BENGALURU",
+   "spans": []
+  },
+  {
+   "text": "NARAYANA HEALTH BANGALORE",
+   "spans": []
+  },
+  {
+   "text": "PHARMEASY API HOLDINGS",
+   "spans": []
+  },
+  {
+   "text": "HEALTHIFYME SUBSCRIPTION",
+   "spans": []
+  },
+  {
+   "text": "SKILLSHARE ONLINE SUBSCRIPTION",
+   "spans": []
+  },
+  {
+   "text": "VEDANTU INNOVATIONS TUITION",
+   "spans": []
+  },
+  {
+   "text": "ADOBE SYSTEMS INDIA CREATIVE CLOUD",
+   "spans": []
+  },
+  {
+   "text": "CHATGPT OPENAI SUBSCRIPTION",
+   "spans": []
+  },
+  {
+   "text": "ICICI LOMBARD GENERAL INSURANCE",
+   "spans": []
+  },
+  {
+   "text": "CARE HEALTH INSURANCE PREMIUM",
+   "spans": []
+  },
+  {
+   "text": "PROFESSIONAL TAX PAYMENT KARNATAKA",
+   "spans": []
+  },
+  {
+   "text": "CHALLAN E FILING INCOME TAX",
+   "spans": []
+  },
+  {
+   "text": "FASTAG RECHARGE AXIS BANK TOLL",
+   "spans": []
+  },
+  {
+   "text": "HINDUSTAN PETROLEUM FUEL STATION",
+   "spans": []
+  },
+  {
+   "text": "SPICEJET TICKET BOOKING",
+   "spans": []
+  },
+  {
+   "text": "STATIONERY SHOP PURCHASE",
+   "spans": []
+  },
+  {
+   "text": "LAUNDRY SERVICE PAYMENT",
+   "spans": []
+  },
+  {
+   "text": "SALON SPA SERVICES",
+   "spans": []
+  },
+  {
+   "text": "SELF TRANSFER TO FD ACCOUNT",
+   "spans": []
+  },
+  {
+   "text": "BY CASH DEPOSIT ATM",
+   "spans": []
+  }
+ ]
+}

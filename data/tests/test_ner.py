@@ -110,5 +110,27 @@ class NoLeakageTests(unittest.TestCase):
         self.assertEqual(a, b)
 
 
+class HardNegativeSwitchTests(unittest.TestCase):
+    """The ordinary-word negatives are an experiment that was not shipped. They must be off by
+    default, and when on they must keep every held-out word out of training."""
+
+    def test_off_by_default(self):
+        self.assertFalse(ner.HARD_NEGATIVES)
+        rows = ner.make_composed(random.Random(5), ner.Pools(), "train", 3000, ner.SEPS_TRAIN)
+        vocab_only = set(ner.NEG_ALL) - ner._FIXED
+        words = {w.upper() for r in rows for w in re.findall(r"[A-Za-z]+", r["text"])}
+        self.assertFalse(words & vocab_only)
+
+    def test_on_uses_only_training_words(self):
+        ner.HARD_NEGATIVES = True
+        try:
+            rows = ner.make_composed(random.Random(5), ner.Pools(), "train", 3000, ner.SEPS_TRAIN)
+        finally:
+            ner.HARD_NEGATIVES = False
+        words = {w.upper() for r in rows for w in re.findall(r"[A-Za-z]+", r["text"])}
+        self.assertTrue(words & set(ner.NEG_TRAIN))
+        self.assertFalse(words & set(ner.NEG_HELD))
+
+
 if __name__ == "__main__":
     unittest.main()

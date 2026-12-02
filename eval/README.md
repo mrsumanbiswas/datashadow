@@ -84,17 +84,46 @@ that are never in training. `test_ner.py` fails if any word leaks between them
 The hard row is the honest one: with names it has never seen, about three in four
 are found.
 
-Independent check on 55 hand-written narrations (`shared/names-eval-cases.json`),
-compared with the names list:
+### What the app actually uses: the network plus word-level rules
 
-| | People found | Person precision | Employers found | Ordinary lines left quiet |
+`node eval/names.ts` (writes `eval/results/names.json`)
+
+The network works on characters and is confident about shapes more than meaning, so on
+real statements it flags ordinary words (`INDIA`, `CASH`, `ANNUAL FEE`, `BANGALORE`) and
+cuts words into fragments. The app therefore decides word by word and applies rules
+(`shared/tagger.ts`, `shared/vocab.ts`): a word is flagged only if most of its letters
+were; a person needs a person-to-person cue in the line (UPI, NEFT, TO, MR...) and is
+dropped if every word is ordinary banking, place or brand vocabulary; an employer is
+only reported on a salary line.
+
+Four sets of hand-written narrations, each scored the same way. "Quiet" is ordinary
+lines (nothing sensitive) that were left completely alone.
+
+| Set | What it is | Raw network, quiet | Model (network + rules): people found, false names, employers found, quiet | Names list: people found |
 |---|---|---|---|---|
-| Model | 25 of 31 | 0.89 | 6 of 8 | 15 of 16 |
-| Names list | 6 of 31 | 0.75 | 0 of 8 | 16 of 16 |
+| original | 55 lines, used while building | 15 of 16 | 26 of 31, 1 false, 6 of 8, 16 of 16 | 6 of 31 |
+| realistic 1 | 80 lines from several banks, **seen while tuning the rules** | 19 of 62 | 8 of 12, 1 false, 6 of 6, 62 of 62 | 2 of 12 |
+| realistic 2 | 86 lines, written before the rules; shares some brand names with the vocabulary list | 10 of 68 | 8 of 12, 4 false, 6 of 6, 67 of 68 | 2 of 12 |
+| realistic 3 | 87 lines, **written last, scored once, never tuned against** | 13 of 69 | 9 of 12, 5 false, 6 of 6, 66 of 69 | 1 of 12 |
 
-Known failures: names unlike the training set (Oluwaseun, Zygmunt, Annapurna,
-Yusuf), a name clipped at its last letters (Solomo), a month read as a name
-("RENT NOV"). The Evaluation page runs this comparison live in the browser.
+Read realistic 3 as the honest number: the pair finds three in four people, about one in
+three of the names it flags is wrong, and 3 of 69 ordinary lines still trigger something.
+The raw network alone is not usable on real statements, which is the reason for the rules.
+Employers are easy here because the rule only looks on salary lines.
+
+Known failures: names unlike the training set (Oluwaseun, Zygmunt, Annapurna, Yusuf),
+two-word names where only the first word is recognised, and a few ordinary words the
+vocabulary does not list. The Evaluation page runs the original comparison live in the
+browser.
+
+**Tried and not shipped.** A second training run added ordinary-word negatives (about 650
+banking, place and brand words in name positions, and company-shaped merchants labelled
+as not an employer; `python3 -m gen.ner --hard-negatives`). It made the raw network
+quieter (ordinary lines left alone rose from 19 to 51 of 62 on realistic 1), but it also
+made it miss names: on realistic 1 people found fell from 8 of 12 to 4 of 12 and
+employers from 6 to 3, and recall on the original set fell from 0.84 to 0.74. A third run
+with a higher recall weight did not recover it. Because missing a name is the costly
+error here, the shipped model is the one trained without hard negatives.
 
 ## Privacy against accuracy for uploading a noised vector
 
