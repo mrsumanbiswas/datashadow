@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Wordmark } from '../components/Logo.tsx';
 import { Card } from '../components/ui.tsx';
 import { openShare } from '../ops/share.ts';
 import { API_BASE } from '../state/actions.ts';
@@ -45,7 +46,8 @@ export function ReportView({ id, keyLetters }: { id: string; keyLetters: string 
 
   return (
     <main className="report">
-      <p className="t-label muted">DataShadow · shared report</p>
+      <Wordmark size="s" />
+      <p className="t-label muted">Shared report</p>
       <h1 className="t-display-l">Report shared with you</h1>
       {state.status === 'loading' && <p className="t-body muted">Opening…</p>}
       {state.status === 'error' && <p className="t-body notice notice--bad" role="alert">{state.message}</p>}

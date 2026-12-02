@@ -1,3 +1,5 @@
+<img src="web/public/logo.svg" alt="DataShadow logo" width="64" align="left">
+
 # DataShadow
 
 A personal finance vault where **your sensitive data stays in the browser**. The

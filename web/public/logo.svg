@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>DataShadow</title>
+  <mask id="cut"><rect width="64" height="64" fill="#fff"/><circle cx="26" cy="26" r="19.5" fill="#000"/></mask>
+  <rect width="64" height="64" rx="14" fill="#0b1015"/>
+  <circle cx="40" cy="40" r="16" fill="none" stroke="#3ddba9" stroke-width="4.5" stroke-dasharray="4.4 3.978" transform="rotate(-8 40 40)" mask="url(#cut)"/>
+  <circle cx="26" cy="26" r="16" fill="#e8ecef"/>
+</svg>

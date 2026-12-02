@@ -1,5 +1,6 @@
 import type { PrivacyLevel } from '@shared/types.ts';
 import { setState, useStore, type View } from '../state/store.ts';
+import { Wordmark } from './Logo.tsx';
 
 const NAV: { id: View; label: string }[] = [
   { id: 'vault', label: 'Vault' },
@@ -27,7 +28,7 @@ export function Sidebar() {
   return (
     <aside className="side">
       <div>
-        <div className="side__brand t-display-m">DataShadow</div>
+        <div className="side__brand"><Wordmark /></div>
         <div className="t-body-sm side__tag">Your data stays yours.</div>
       </div>
       <nav className="side__nav" aria-label="Main">

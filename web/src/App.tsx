@@ -7,6 +7,7 @@ import { InspectorView } from './views/InspectorView.tsx';
 import { REPORT_HASH } from './ops/share.ts';
 import { ImportView } from './views/ImportView.tsx';
 import { EvaluationView } from './views/EvaluationView.tsx';
+import { Wordmark } from './components/Logo.tsx';
 import { ReportView } from './views/ReportView.tsx';
 import { ShareView } from './views/ShareView.tsx';
 import { VaultView } from './views/VaultView.tsx';
@@ -17,7 +18,7 @@ function MobileBar() {
   const ok = online && serverUp !== false;
   return (
     <header className="mobilebar">
-      <span className="t-display-m">DataShadow</span>
+      <Wordmark size="s" />
       <span className="mobilebar__status t-body-sm">
         <span className={`dot ${ok ? 'dot--ok' : 'dot--bad'}`} aria-hidden="true" />
         {!online ? 'Offline' : serverUp === false ? 'Server unreachable' : 'Online'}
