@@ -88,6 +88,22 @@ def _h(s):
     return zlib.crc32(s.encode()) % 100
 
 
+def _vocab_words():
+    """Ordinary banking, place and brand words, read from shared/vocab.ts so the filter and the
+    training negatives come from one list."""
+    src = open(os.path.join(os.path.dirname(__file__), "..", "..", "shared", "vocab.ts")).read()
+    words = set()
+    for name in ("COMMON", "PLACES", "BRANDS"):
+        m = re.search(name + r" = words\(`(.*?)`\)", src, re.S)
+        words |= set(m.group(1).split())
+    names = RESERVED_FIRST | RESERVED_LAST | {n.upper() for n in _load_gazetteer()}
+    return sorted(w for w in words if w not in names and len(w) >= 3)
+
+
+NEG_ALL = _vocab_words()
+SUFFIXES = ["PVT LTD", "LTD", "LIMITED", "INDIA", "SERVICES", "TECHNOLOGIES", "PRIVATE LIMITED", "AND CO", ""]
+
+
 class Pools:
     """Name and employer pools for training, held-out testing, and reserved testing. They are
     disjoint by construction: a name that could land in two of them is dropped from the
@@ -246,6 +262,12 @@ CUE_PAY = ["SALARY", "PAYROLL", "WAGES", "STIPEND", "SAL CREDIT", "SALARY CREDIT
 CUE_NAME = ["TO", "FROM", "BY", "PAID TO", "RECEIVED FROM", "LANDLORD", "TENANT", "FRIEND", "CLINIC", "DR", "MR", "MRS", "MS", "SMT", "SHRI"]
 EXTRA_O = ["CLINIC", "RENT", "SALARY", "NOV", "SEP", "OCT", "SUNDAY", "BRUNCH", "DINNER", "PAYMENT", "TRANSFER", "REFUND", "ORDER", "CREDIT",
            "DEBIT", "BILL", "FEES", "LOAN", "EMI", "SIP", "MAY", "LTD", "PVT", "CAPITAL", "SYSTEMS", "TRADERS", "ONLINE", "MOBILE"]
+# About a fifth of the ordinary words are never used in training, so the tests can check that
+# the model has learned "ordinary word" and not a list of the ones it saw. A word that any fixed
+# list above uses in training can never be held out.
+_FIXED = {t for lst in (MERCHANTS, CITIES, NOTES, MONTHS, BANKS, TITLES, LEAD, CUE_PAY, CUE_NAME, EXTRA_O, ORG_A, ORG_B, ORG_C, SUFFIXES) for x in lst for t in x.upper().split()}
+NEG_TRAIN = [w for w in NEG_ALL if _h(w) < 80 or w in _FIXED]
+NEG_HELD = [w for w in NEG_ALL if _h(w) >= 80 and w not in _FIXED]
 SEPS_TRAIN = ["/", "-", " ", "*", "/", "-", " "]
 SEPS_HELD = [":", "|", "~"]
 
@@ -263,6 +285,14 @@ def _field(r, p, s, kind):
         return (r.choice(MERCHANTS), "O")
     if kind == "city":
         return (r.choice(CITIES), "O")
+    if kind in ("vocab", "brandco"):
+        pool = NEG_TRAIN if s == "train" else NEG_HELD
+        if kind == "vocab":
+            return (" ".join(r.sample(pool, r.randint(1, 3))), "O")
+        return ((r.choice(pool) + " " + r.choice(SUFFIXES)).strip(), "O")
+    if kind == "orgdecoy":
+        # A company-shaped name on a line that is not a salary line: a merchant, not an employer.
+        return ((r.choice(p.org[s]) + " " + r.choice(SUFFIXES)).strip(), "O")
     if kind == "month":
         return (r.choice(MONTHS), "O")
     raise ValueError(kind)
@@ -272,7 +302,7 @@ def compose(r, p, s, seps, with_name=None, with_org=None):
     """Random layout. A name or an employer appears with some probability, anywhere."""
     sep = r.choice(seps)
     parts = [(r.choice(LEAD), "O")]
-    kinds = r.sample(["ref", "bank", "vpa", "note", "merchant", "city", "month", "note", "ref"], r.randint(1, 4))
+    kinds = r.sample(["ref", "bank", "vpa", "note", "merchant", "city", "month", "note", "ref", "vocab", "vocab", "vocab", "brandco", "brandco"], r.randint(1, 4))
     has_name = r.random() < 0.55 if with_name is None else with_name
     has_org = (not has_name) and (r.random() < 0.55 if with_org is None else with_org)
     body = [_field(r, p, s, k) for k in kinds]
@@ -291,6 +321,8 @@ def compose(r, p, s, seps, with_name=None, with_org=None):
         body.insert(pos, (org, "G"))
         cue = r.choice(CUE_PAY)
         body.insert(r.choice([pos, pos + 1]) if r.random() < 0.5 else min(pos + 1, len(body)), (cue, "O"))
+    if not has_org and r.random() < 0.2:
+        body.insert(r.randint(0, len(body)), _field(r, p, s, "orgdecoy"))
     parts.extend(body)
     out = []
     for i, (t, c) in enumerate(parts):

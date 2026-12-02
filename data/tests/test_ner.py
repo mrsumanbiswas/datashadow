@@ -81,6 +81,29 @@ class NoLeakageTests(unittest.TestCase):
                 for m in ner.MERCHANTS:
                     self.assertNotEqual(org.upper(), m)
 
+    def test_ordinary_word_pools_are_disjoint_and_big_enough(self):
+        self.assertFalse(set(ner.NEG_TRAIN) & set(ner.NEG_HELD))
+        self.assertGreater(len(ner.NEG_TRAIN), 400)
+        self.assertGreater(len(ner.NEG_HELD), 80)
+
+    def test_no_held_out_ordinary_word_appears_in_training(self):
+        held = set(ner.NEG_HELD)
+        for row in self.train:
+            for tok in re.findall(r"[A-Za-z]+", row["text"]):
+                self.assertNotIn(tok.upper(), held, row["text"])
+
+    def test_no_ordinary_word_is_ever_labelled_a_name(self):
+        for row in self.train:
+            for name in spans_of(row, "P"):
+                for tok in name.upper().split():
+                    self.assertNotIn(tok, set(ner.NEG_ALL), row["text"])
+
+    def test_company_shaped_names_are_labelled_only_with_a_salary_cue(self):
+        cues = set(w for c in ner.CUE_PAY for w in c.split())
+        for row in self.train:
+            if "G" in row["tags"]:
+                self.assertTrue(cues & set(re.findall(r"[A-Z]+", row["text"].upper())), row["text"])
+
     def test_generation_is_deterministic(self):
         a = ner.make_composed(random.Random(9), self.pools, "train", 50, ner.SEPS_TRAIN)
         b = ner.make_composed(random.Random(9), self.pools, "train", 50, ner.SEPS_TRAIN)

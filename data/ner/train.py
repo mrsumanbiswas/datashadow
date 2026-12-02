@@ -79,6 +79,13 @@ def spans(tags, cls):
     return out
 
 
+def quiet_rate(gold_tags, pred_tags):
+    """Of the narrations with nothing sensitive in them, how many the model left completely alone."""
+    clean = [i for i, g in enumerate(gold_tags) if set(g) == {"O"}]
+    quiet = sum(1 for i in clean if set(pred_tags[i]) == {"O"})
+    return {"clean_lines": len(clean), "left_quiet": quiet, "rate": round(quiet / len(clean), 4) if clean else 1.0}
+
+
 def coverage(gold_tags, pred_tags):
     """What matters for masking: how much of each sensitive span is covered, and how much
     masking lands on ordinary text. A span counts as covered only if every character is."""
@@ -268,6 +275,8 @@ def main():
             "model_float": span_scores(gold, float_pred),
             "model_int8": span_scores(gold, quant_pred),
             "model_coverage": coverage(gold, quant_pred),
+            "model_quiet": quiet_rate(gold, quant_pred),
+            "names_list_quiet": quiet_rate(gold, gaz_pred),
             "names_list": span_scores(gold, gaz_pred),
             "names_list_coverage": coverage(gold, gaz_pred),
             "uppercase_only": {
@@ -279,7 +288,8 @@ def main():
         m, g = metrics["sets"][name]["model_int8"], metrics["sets"][name]["names_list"]
         c = metrics["sets"][name]["model_coverage"]
         print(f"{name:14s} int8  person P {m['P']['precision']:.3f} R {m['P']['recall']:.3f} | employer P {m['G']['precision']:.3f} R {m['G']['recall']:.3f}"
-              f" | covered {c['span_coverage']:.3f} chars {c['char_recall']:.3f} overreach {c['overreach']:.3f}   || names list person R {g['P']['recall']:.3f}")
+              f" | covered {c['span_coverage']:.3f} chars {c['char_recall']:.3f} overreach {c['overreach']:.3f}   || names list person R {g['P']['recall']:.3f}"
+              f" | quiet {metrics['sets'][name]['model_quiet']['rate']:.3f}")
 
     # ---- export
     tensors = {}
