@@ -1,0 +1,457 @@
+{
+ "note": "Second held-out set of realistic bank-statement narrations, written BEFORE the word filter and the hard-negative retrain existed and not looked at until both were done. The final held-out check. Employers are only labelled on salary lines.",
+ "cases": [
+  {
+   "text": "UPI/DR/440212345601/LENSKART SOLUTIONS/lenskart@hdfcbank/Glasses",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/440212345602/NYKAA E RETAIL/nykaa@icici/Order",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/440212345603/TANISHQ TITAN JEWELLERS/tanishq@sbi/Jewellery",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/440212345604/CROMA RETAIL/croma@okaxis/Order",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/440212345605/ZERODHA BROKING/zerodha@yesb/Funds",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/440212345606/GROWW INVEST/groww@ybl/SIP",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/440212345607/CRED CLUB/cred@axisb/Bill",
+   "spans": []
+  },
+  {
+   "text": "POS 6070XXXXXXXX1120 WESTSIDE TRENT LTD KOLKATA",
+   "spans": []
+  },
+  {
+   "text": "POS 4392XXXXXXXX7745 SPAR HYPERMARKET COIMBATORE",
+   "spans": []
+  },
+  {
+   "text": "POS 5214XXXXXXXX3308 LIFESTYLE INTERNATIONAL SURAT",
+   "spans": []
+  },
+  {
+   "text": "ECOM PUR/BOOKMYSHOW/MUMBAI",
+   "spans": []
+  },
+  {
+   "text": "ECOM PUR/GOIBIBO/GURGAON",
+   "spans": []
+  },
+  {
+   "text": "ATM WDL KOTAK MAHINDRA ATM LUCKNOW 7721",
+   "spans": []
+  },
+  {
+   "text": "CASH WDL PNB ATM PATNA 3310",
+   "spans": []
+  },
+  {
+   "text": "CASH WITHDRAWAL CANARA BANK ATM MANGALORE",
+   "spans": []
+  },
+  {
+   "text": "ATM-UBI-NAGPUR-1180-CASH",
+   "spans": []
+  },
+  {
+   "text": "BIL/BPAY/001234/ADANI ELECTRICITY MUMBAI",
+   "spans": []
+  },
+  {
+   "text": "BIL/BPAY/001235/BWSSB WATER SUPPLY",
+   "spans": []
+  },
+  {
+   "text": "BIL/ONL/001236/ACT FIBERNET BROADBAND",
+   "spans": []
+  },
+  {
+   "text": "BIL/BPAY/001237/MAHANAGAR GAS LIMITED",
+   "spans": []
+  },
+  {
+   "text": "BILLDESK/VODAFONE IDEA/9123456780",
+   "spans": []
+  },
+  {
+   "text": "NACH-DR-KOTAK MAHINDRA LIFE PREMIUM",
+   "spans": []
+  },
+  {
+   "text": "NACH-DR-NIPPON INDIA MUTUAL FUND SIP",
+   "spans": []
+  },
+  {
+   "text": "ACH D- IDFC FIRST BANK LTD-LOAN 33218",
+   "spans": []
+  },
+  {
+   "text": "ACH D- MUTHOOT FINANCE-GOLD LOAN INTEREST",
+   "spans": []
+  },
+  {
+   "text": "EMI 3 OF 6 BAJAJ FINSERV PURCHASE",
+   "spans": []
+  },
+  {
+   "text": "CC PAYMENT HDFC CREDIT CARD 4400",
+   "spans": []
+  },
+  {
+   "text": "CREDIT CARD STATEMENT PAYMENT YES BANK",
+   "spans": []
+  },
+  {
+   "text": "INTEREST CAPITALISED SAVINGS Q3 2026",
+   "spans": []
+  },
+  {
+   "text": "INT PD ON FD 220045 MATURITY",
+   "spans": []
+  },
+  {
+   "text": "NEFT CHARGES FOR OCT 2026",
+   "spans": []
+  },
+  {
+   "text": "PROCESSING FEE LOAN ACCOUNT",
+   "spans": []
+  },
+  {
+   "text": "LATE PAYMENT FEE CREDIT CARD",
+   "spans": []
+  },
+  {
+   "text": "CHQ RETURN CHARGES INSUFFICIENT FUNDS",
+   "spans": []
+  },
+  {
+   "text": "CLEARING CHQ 330021 DEPOSIT HYDERABAD",
+   "spans": []
+  },
+  {
+   "text": "NEFT DR-ICIC0002211-ISHITA BANERJEE-RENT NOV",
+   "spans": [
+    [
+     20,
+     35,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT CR-AXIS0001-NARAYANAN IYER-REFUND",
+   "spans": [
+    [
+     17,
+     31,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "IMPS-P2A-440299887700-SOHAIL KHAN-AXIS-FOOD",
+   "spans": [
+    [
+     22,
+     33,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/CR/440212345610/BHAVANA REDDY/bhavana@okaxis/Gift",
+   "spans": [
+    [
+     20,
+     33,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/DR/440212345611/TARUN MALHOTRA/tarun@ybl/Trip",
+   "spans": [
+    [
+     20,
+     34,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/DR/440212345612/DIVYA/divya@paytm/Lunch",
+   "spans": [
+    [
+     20,
+     25,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/CR/440212345613/MANPREET KAUR/manpreet@oksbi/Dues",
+   "spans": [
+    [
+     20,
+     33,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "TRANSFER TO SUNITA DESAI SBI 55621",
+   "spans": [
+    [
+     12,
+     24,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "FUND TRANSFER FROM HARISH CHANDRA",
+   "spans": [
+    [
+     19,
+     33,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "TO TRANSFER-UPI/DR/440212345614/IMRAN/imran@icici",
+   "spans": [
+    [
+     32,
+     37,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "BY TRANSFER-NEFT*SBIN*N3411*ALOK VERMA",
+   "spans": [
+    [
+     28,
+     38,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "MRS KAVITA RAO RENT DEPOSIT",
+   "spans": [
+    [
+     4,
+     14,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "SALARY OCT 2026 NEFT CR HOLLOWAY SYSTEMS PVT LTD",
+   "spans": [
+    [
+     24,
+     48,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT-N20261031-TIMBERLINE DIGITAL LLP-SALARY",
+   "spans": [
+    [
+     15,
+     37,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "PAYROLL CR-EVERGLADE RESEARCH LIMITED-OCT",
+   "spans": [
+    [
+     11,
+     37,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "SAL CREDIT FOXHOLLOW CAPITAL PRIVATE LIMITED",
+   "spans": [
+    [
+     11,
+     44,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT CR SALARY MARLOWE FOODS PVT LTD 10/2026",
+   "spans": [
+    [
+     15,
+     36,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "CREDIT SALARY FOR OCT 2026 SANDSTONE NETWORKS LTD",
+   "spans": [
+    [
+     27,
+     49,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "PAYTM PAYMENTS BANK WALLET LOAD",
+   "spans": []
+  },
+  {
+   "text": "PHONEPE WALLET TOPUP",
+   "spans": []
+  },
+  {
+   "text": "AMAZON PAY BALANCE ADD",
+   "spans": []
+  },
+  {
+   "text": "FLIPKART PAY LATER REPAYMENT",
+   "spans": []
+  },
+  {
+   "text": "MEESHO FASHNEAR TECHNOLOGIES",
+   "spans": []
+  },
+  {
+   "text": "AJIO RELIANCE RETAIL ORDER",
+   "spans": []
+  },
+  {
+   "text": "BIGBASKET INNOVATIVE RETAIL ORDER",
+   "spans": []
+  },
+  {
+   "text": "JIOMART RELIANCE RETAIL DELIVERY",
+   "spans": []
+  },
+  {
+   "text": "EASEMYTRIP PLANNER BOOKING",
+   "spans": []
+  },
+  {
+   "text": "REDBUS INDIA PRIVATE LIMITED TICKET",
+   "spans": []
+  },
+  {
+   "text": "UBER INDIA RIDE HYDERABAD",
+   "spans": []
+  },
+  {
+   "text": "RAPIDO ROPPEN TRANSPORTATION",
+   "spans": []
+  },
+  {
+   "text": "LICIOUS MEATS ORDER 7712",
+   "spans": []
+  },
+  {
+   "text": "THIRD WAVE COFFEE ROASTERS BENGALURU",
+   "spans": []
+  },
+  {
+   "text": "KFC YUM RESTAURANTS INDIA",
+   "spans": []
+  },
+  {
+   "text": "TATA 1MG HEALTHCARE ORDER",
+   "spans": []
+  },
+  {
+   "text": "PRACTO TECHNOLOGIES CONSULT",
+   "spans": []
+  },
+  {
+   "text": "FORTIS HOSPITAL MOHALI",
+   "spans": []
+  },
+  {
+   "text": "COURSERA ONLINE SUBSCRIPTION",
+   "spans": []
+  },
+  {
+   "text": "UNACADEMY SORTING HAT TECHNOLOGIES",
+   "spans": []
+  },
+  {
+   "text": "NETFLIX ENTERTAINMENT SERVICES INDIA",
+   "spans": []
+  },
+  {
+   "text": "APPLE MEDIA SERVICES ICLOUD",
+   "spans": []
+  },
+  {
+   "text": "MICROSOFT 365 SUBSCRIPTION",
+   "spans": []
+  },
+  {
+   "text": "HDFC ERGO GENERAL INSURANCE PREMIUM",
+   "spans": []
+  },
+  {
+   "text": "NEW INDIA ASSURANCE CO RENEWAL",
+   "spans": []
+  },
+  {
+   "text": "GST PAYMENT CBIC CHALLAN",
+   "spans": []
+  },
+  {
+   "text": "TRAFFIC E CHALLAN PAYMENT KARNATAKA",
+   "spans": []
+  },
+  {
+   "text": "TOLL PLAZA FASTAG DEBIT",
+   "spans": []
+  },
+  {
+   "text": "BHARAT PETROLEUM FUEL STATION INDORE",
+   "spans": []
+  },
+  {
+   "text": "GO AIR WADIA TICKET",
+   "spans": []
+  },
+  {
+   "text": "SELF TRANSFER TO RD ACCOUNT",
+   "spans": []
+  },
+  {
+   "text": "BY CASH DEPOSIT MACHINE",
+   "spans": []
+  },
+  {
+   "text": "CLOSING BALANCE CARRIED FORWARD",
+   "spans": []
+  }
+ ]
+}

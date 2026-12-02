@@ -1,0 +1,433 @@
+{
+ "note": "Realistic bank-statement narrations in the styles of several banks and UPI apps, written after the first false positives were seen and before the filter was tuned. Mostly ordinary lines (merchants, bills, fees, EMIs, ATMs) because that is where a name tagger goes wrong. Employers are only labelled on salary lines. Held out: never used to train or tune.",
+ "cases": [
+  {
+   "text": "UPI/DR/430112345678/FLIPKART INTERNET/flipkart@axisb/Order",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/430112345679/MAKEMYTRIP INDIA/mmt@icici/Flight",
+   "spans": []
+  },
+  {
+   "text": "UPI-IRCTC WEB UPI-irctc@sbi-430112345680-Ticket",
+   "spans": []
+  },
+  {
+   "text": "UPI/DR/430112345681/BOOKMYSHOW/bms@ybl/Movie",
+   "spans": []
+  },
+  {
+   "text": "POS 5522XXXXXXXX9081 DECATHLON SPORTS PUNE",
+   "spans": []
+  },
+  {
+   "text": "POS 4147XXXXXXXX2290 RELIANCE SMART HYDERABAD",
+   "spans": []
+  },
+  {
+   "text": "ECOM PUR/AMAZON SELLER SERVICES/MUMBAI",
+   "spans": []
+  },
+  {
+   "text": "ECOM PUR/MYNTRA DESIGNS/BANGALORE",
+   "spans": []
+  },
+  {
+   "text": "ATM CASH WITHDRAWAL SBI ATM CHENNAI 0098",
+   "spans": []
+  },
+  {
+   "text": "ATM WDL AXIS BANK ATM DELHI 4410",
+   "spans": []
+  },
+  {
+   "text": "NFS CASH WDL-HDFC BANK ATM-JAIPUR",
+   "spans": []
+  },
+  {
+   "text": "BIL/BPAY/000412/TATA POWER DELHI DISTRIBUTION",
+   "spans": []
+  },
+  {
+   "text": "BIL/ONL/000987/BSNL LANDLINE BILL",
+   "spans": []
+  },
+  {
+   "text": "BIL/BPAY/000355/HP GAS CYLINDER BOOKING",
+   "spans": []
+  },
+  {
+   "text": "BILLDESK/AIRTEL POSTPAID/9876543210",
+   "spans": []
+  },
+  {
+   "text": "NACH-DR-HDFC LIFE INSURANCE PREMIUM",
+   "spans": []
+  },
+  {
+   "text": "NACH-DR-SBI MUTUAL FUND SIP ZERODHA",
+   "spans": []
+  },
+  {
+   "text": "ACH D- HOME CREDIT INDIA FINANCE-EMI 77231",
+   "spans": []
+  },
+  {
+   "text": "ACH D- TATA CAPITAL FINANCIAL SERVICES-LOAN",
+   "spans": []
+  },
+  {
+   "text": "EMI 5 OF 12 ONECARD PURCHASE",
+   "spans": []
+  },
+  {
+   "text": "CC PAYMENT AXIS BANK CREDIT CARD",
+   "spans": []
+  },
+  {
+   "text": "CREDIT CARD BILL PAYMENT ICICI BANK LTD",
+   "spans": []
+  },
+  {
+   "text": "INTEREST PAID TILL 30-09-2026",
+   "spans": []
+  },
+  {
+   "text": "INT.CREDIT SAVINGS ACCOUNT Q2",
+   "spans": []
+  },
+  {
+   "text": "SMS ALERT CHARGES FOR OCT",
+   "spans": []
+  },
+  {
+   "text": "ANNUAL MAINTENANCE CHARGES DEBIT CARD",
+   "spans": []
+  },
+  {
+   "text": "MIN BAL PENALTY OCT 2026",
+   "spans": []
+  },
+  {
+   "text": "GST ON SERVICE CHARGES",
+   "spans": []
+  },
+  {
+   "text": "CHEQUE BOOK ISSUE CHARGES",
+   "spans": []
+  },
+  {
+   "text": "CLEARING CHQ 210045 DEPOSIT KOLKATA",
+   "spans": []
+  },
+  {
+   "text": "NEFT DR-HDFC0001234-NEHA SINGH-RENT OCT",
+   "spans": [
+    [
+     20,
+     30,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT CR-SBIN0004321-KARTHIK SUBRAMANIAN-REFUND",
+   "spans": [
+    [
+     20,
+     39,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "IMPS-P2A-430199887766-DEEPAK JOSHI-ICIC-FOOD",
+   "spans": [
+    [
+     22,
+     34,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/CR/430112345690/VANDANA MENON/vandana@okaxis/Gift",
+   "spans": [
+    [
+     20,
+     33,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/DR/430112345691/MOHAMMED IRFAN/irfan@ybl/Cab share",
+   "spans": [
+    [
+     20,
+     34,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/DR/430112345692/TANVI/tanvi@paytm/Movie",
+   "spans": [
+    [
+     20,
+     25,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/CR/430112345693/GURPREET SINGH/gurpreet@oksbi/Dues",
+   "spans": [
+    [
+     20,
+     34,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "TRANSFER TO JYOTHI LAKSHMI AXIS 98213",
+   "spans": [
+    [
+     12,
+     26,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "FUND TRANSFER FROM PRAKASH NAIR",
+   "spans": [
+    [
+     19,
+     31,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "TO TRANSFER-UPI/DR/430112345694/SAMEER/sameer@icici",
+   "spans": [
+    [
+     32,
+     38,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "BY TRANSFER-NEFT*HDFC*N2610*KAMAL HASSAN",
+   "spans": [
+    [
+     28,
+     40,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "MR RAVINDRA PRATAP SALARY ADVANCE",
+   "spans": [
+    [
+     3,
+     18,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "SALARY NOV 2026 NEFT CR LUMINARY SOFTWARE PVT LTD",
+   "spans": [
+    [
+     24,
+     49,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT-N20261104-BLUEFERN ENGINEERING LLP-SALARY",
+   "spans": [
+    [
+     15,
+     39,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "PAYROLL CR-CRANBROOK LABS LIMITED-NOV",
+   "spans": [
+    [
+     11,
+     33,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "SAL CREDIT ASHGROVE CONSULTING PRIVATE LIMITED",
+   "spans": [
+    [
+     11,
+     46,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT CR SALARY QUARTZ LOGISTICS PVT LTD 11/2026",
+   "spans": [
+    [
+     15,
+     39,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "CREDIT SALARY FOR NOV 2026 REDWOOD ANALYTICS LTD",
+   "spans": [
+    [
+     27,
+     48,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "ZOMATO LTD ORDER 99102",
+   "spans": []
+  },
+  {
+   "text": "BLINKIT GROFERS INDIA ORDER 4471",
+   "spans": []
+  },
+  {
+   "text": "SWIGGY LIMITED FOOD ORDER",
+   "spans": []
+  },
+  {
+   "text": "OLA CABS ANI TECHNOLOGIES BANGALORE",
+   "spans": []
+  },
+  {
+   "text": "UBER TRIP HELP.UBER.COM",
+   "spans": []
+  },
+  {
+   "text": "RAPIDO BIKE TAXI RIDE",
+   "spans": []
+  },
+  {
+   "text": "DOMINOS PIZZA JUBILANT FOODWORKS",
+   "spans": []
+  },
+  {
+   "text": "STARBUCKS TATA STARBUCKS PVT LTD MUMBAI",
+   "spans": []
+  },
+  {
+   "text": "CAFE COFFEE DAY KOCHI",
+   "spans": []
+  },
+  {
+   "text": "BARBEQUE NATION HOSPITALITY GURGAON",
+   "spans": []
+  },
+  {
+   "text": "APOLLO HOSPITALS ENTERPRISE CHENNAI",
+   "spans": []
+  },
+  {
+   "text": "MAX HEALTHCARE SAKET NEW DELHI",
+   "spans": []
+  },
+  {
+   "text": "1MG TECHNOLOGIES PHARMACY",
+   "spans": []
+  },
+  {
+   "text": "NETMEDS MARKETPLACE ORDER 5521",
+   "spans": []
+  },
+  {
+   "text": "BYJUS THINK AND LEARN BENGALURU",
+   "spans": []
+  },
+  {
+   "text": "UDEMY ONLINE COURSE PURCHASE",
+   "spans": []
+  },
+  {
+   "text": "SPOTIFY INDIA SUBSCRIPTION",
+   "spans": []
+  },
+  {
+   "text": "YOUTUBE PREMIUM GOOGLE INDIA",
+   "spans": []
+  },
+  {
+   "text": "HOTSTAR DISNEY STAR MUMBAI",
+   "spans": []
+  },
+  {
+   "text": "AMAZON PRIME MEMBERSHIP RENEWAL",
+   "spans": []
+  },
+  {
+   "text": "BAJAJ ALLIANZ GENERAL INSURANCE",
+   "spans": []
+  },
+  {
+   "text": "STAR HEALTH AND ALLIED INSURANCE",
+   "spans": []
+  },
+  {
+   "text": "PROPERTY TAX BBMP BANGALORE",
+   "spans": []
+  },
+  {
+   "text": "INCOME TAX REFUND CPC BANGALORE",
+   "spans": []
+  },
+  {
+   "text": "MUNICIPAL CORPORATION WATER CHARGES",
+   "spans": []
+  },
+  {
+   "text": "PETROL PUMP INDIAN OIL BHOPAL",
+   "spans": []
+  },
+  {
+   "text": "FASTAG RECHARGE ICICI BANK TOLL",
+   "spans": []
+  },
+  {
+   "text": "AIR INDIA EXPRESS TICKET BOOKING",
+   "spans": []
+  },
+  {
+   "text": "INDIGO INTERGLOBE AVIATION GURUGRAM",
+   "spans": []
+  },
+  {
+   "text": "CASH DEPOSIT SELF BRANCH",
+   "spans": []
+  },
+  {
+   "text": "WITHDRAWAL SELF CHEQUE 000221",
+   "spans": []
+  },
+  {
+   "text": "OPENING BALANCE BROUGHT FORWARD",
+   "spans": []
+  }
+ ]
+}

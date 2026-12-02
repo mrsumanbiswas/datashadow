@@ -1,4 +1,5 @@
 import type { ExtraSpan } from './transform.ts';
+import { COMMON, COMPANY_SUFFIX, COMPANY_WORDS, isCommon, PERSON_CUES, SALARY_CUES } from './vocab.ts';
 
 /**
  * The on-device name and employer tagger: a character-level bidirectional GRU with int8
@@ -128,8 +129,8 @@ export class Tagger {
     return this.logits(text).map((row) => this.tags[row.indexOf(Math.max(...row))]!).join('');
   }
 
-  /** Names and employers as spans, trimmed of edge punctuation. */
-  spans(text: string): ExtraSpan[] {
+  /** The model's character-level runs, trimmed of edge punctuation. Unfiltered. */
+  rawSpans(text: string): ExtraSpan[] {
     const tags = this.tag(text);
     const out: ExtraSpan[] = [];
     let start = -1;
@@ -149,6 +150,98 @@ export class Tagger {
         if (cls !== 'O') flush(i);
         if (c !== 'O') start = i;
         cls = c;
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Names and employers, decided word by word and then checked against ordinary vocabulary.
+   *
+   * The network works on characters and is confident about shapes ("a capitalised word after a
+   * slash") more than about meaning, so its raw runs split words and flag things like INDIA or
+   * CASH. Three rules turn its proposals into answers:
+   *  - a word is flagged only if most of its letters were, and then it is flagged whole;
+   *  - a person needs a person-to-person cue in the line (UPI, NEFT, TO, MR, ...) and is dropped
+   *    when every word in it is ordinary banking, place or brand vocabulary;
+   *  - an employer is only reported on a salary line, trimmed of cue words, and needs at least
+   *    one word that is not ordinary vocabulary.
+   */
+  spans(text: string): ExtraSpan[] {
+    const tags = this.tag(text);
+    const toks = [...text.matchAll(/[A-Za-z]+/g)].map((m) => {
+      const start = m.index!;
+      const end = start + m[0].length;
+      let p = 0;
+      let g = 0;
+      for (let i = start; i < end; i++) {
+        if (tags[i] === 'P') p++;
+        else if (tags[i] === 'G') g++;
+      }
+      const n = end - start;
+      return { word: m[0].toUpperCase(), start, end, fp: p / n, fg: g / n, cls: 'O' as 'O' | 'P' | 'G' };
+    });
+    for (const t of toks) t.cls = t.fp >= 0.5 && t.fp >= t.fg ? 'P' : t.fg >= 0.5 ? 'G' : 'O';
+    // A word that is only partly tagged but sits next to a tagged word of the same kind belongs to it.
+    for (let pass = 0; pass < 2; pass++) {
+      toks.forEach((t, i) => {
+        if (t.cls !== 'O') return;
+        for (const nb of [toks[i - 1], toks[i + 1]]) {
+          if (!nb || nb.cls === 'O') continue;
+          const gap = i > 0 && nb === toks[i - 1] ? text.slice(nb.end, t.start) : text.slice(t.end, nb.start);
+          if (gap !== ' ') continue;
+          if ((nb.cls === 'P' ? t.fp : t.fg) >= 0.3) t.cls = nb.cls;
+        }
+      });
+    }
+
+    const upper = new Set(toks.map((t) => t.word));
+    const hasCue = (cues: Set<string>) => [...upper].some((w) => cues.has(w));
+    const person = hasCue(PERSON_CUES);
+    const salary = hasCue(SALARY_CUES);
+    // With no salary cue there is no employer to find, so an "employer" word touching a name is
+    // the rest of the name (a surname the model took for a company).
+    if (!salary) {
+      for (let pass = 0; pass < 3; pass++) {
+        toks.forEach((t, i) => {
+          if (t.cls !== 'G') return;
+          const near = (nb: (typeof toks)[number] | undefined, gap: string) => nb?.cls === 'P' && gap === ' ';
+          if (near(toks[i - 1], i > 0 ? text.slice(toks[i - 1]!.end, t.start) : '') || near(toks[i + 1], i + 1 < toks.length ? text.slice(t.end, toks[i + 1]!.start) : '')) t.cls = 'P';
+        });
+      }
+    }
+
+    const out: ExtraSpan[] = [];
+    let i = 0;
+    while (i < toks.length) {
+      const cls = toks[i]!.cls;
+      if (cls === 'O') { i++; continue; }
+      let j = i;
+      while (j + 1 < toks.length && toks[j + 1]!.cls === cls && text.slice(toks[j]!.end, toks[j + 1]!.start) === ' ') j++;
+      const run = toks.slice(i, j + 1);
+      i = j + 1;
+
+      if (cls === 'P') {
+        if (!person) continue;
+        // Honorifics and relationship words are not part of the name.
+        let a = 0;
+        let b = run.length;
+        while (a < b && (PERSON_CUES.has(run[a]!.word) || COMMON.has(run[a]!.word))) a++;
+        while (b > a && (PERSON_CUES.has(run[b - 1]!.word) || COMMON.has(run[b - 1]!.word))) b--;
+        const name = run.slice(a, b);
+        if (name.length === 0 || name.every((t) => isCommon(t.word) || t.word.length < 3)) continue;
+        out.push({ start: name[0]!.start, end: name[name.length - 1]!.end, kind: 'PERSON' });
+      } else {
+        if (!salary) continue;
+        let a = 0;
+        let b = run.length;
+        const cue = (w: string) => COMMON.has(w) && !COMPANY_WORDS.has(w) && !COMPANY_SUFFIX.has(w);
+        while (a < b && cue(run[a]!.word)) a++;
+        while (b > a && cue(run[b - 1]!.word)) b--;
+        const org = run.slice(a, b);
+        const distinctive = org.some((t) => !isCommon(t.word) && !COMPANY_SUFFIX.has(t.word) && !COMPANY_WORDS.has(t.word));
+        if (!distinctive) continue;
+        out.push({ start: org[0]!.start, end: org[org.length - 1]!.end, kind: 'ORG' });
       }
     }
     return out;

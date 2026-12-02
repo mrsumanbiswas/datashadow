@@ -81,3 +81,37 @@ describe('the recorded training evaluation', () => {
     expect(sets.val!.model_coverage.overreach).toBeLessThan(0.02);
   });
 });
+
+describe('the word-level rules around the network', () => {
+  it('leaves ordinary banking lines alone, even where the network guesses', () => {
+    for (const line of [
+      'UPI-AMAZON PAY INDIA-amazonpay@apl-412345678901-Order', 'ATM CASH WITHDRAWAL SBI ATM CHENNAI 0098',
+      'ANNUAL MAINTENANCE CHARGES DEBIT CARD', 'ACH D- TATA CAPITAL FINANCIAL SERVICES-LOAN', 'CREDIT CARD BILL PAYMENT ICICI BANK LTD',
+      'SELF TRANSFER TO SAVINGS', 'NETFLIX COM MUMBAI IN', 'AIR INDIA EXPRESS TICKET BOOKING', 'GST ON SERVICE CHARGES',
+    ]) expect(tagger.spans(line), line).toEqual([]);
+  });
+  it('reports whole words, never fragments of them', () => {
+    for (const line of ['NEFT/SOLOMON/SPLIT 4421', 'UPI/CR/430112345693/GURPREET SINGH/gurpreet@oksbi/Dues', 'NEFT/LANDLORD NEHA/RENT NOV']) {
+      for (const s of tagger.spans(line)) {
+        expect(line.slice(s.start, s.end), line).toMatch(/^[A-Za-z]+( [A-Za-z]+)*$/);
+        expect(line[s.start - 1] ?? ' ', line).not.toMatch(/[A-Za-z]/);
+        expect(line[s.end] ?? ' ', line).not.toMatch(/[A-Za-z]/);
+      }
+    }
+  });
+  it('reports an employer only on a salary line', () => {
+    expect(tagger.spans('ZEPTO MARKETPLACE PVT LTD').some((s) => s.kind === 'ORG')).toBe(false);
+    expect(tagger.spans('NEFT ZEPTO MARKETPLACE PVT LTD').some((s) => s.kind === 'ORG')).toBe(false);
+    const line = 'SALARY NOV 2026 NEFT CR LUMINARY SOFTWARE PVT LTD';
+    expect(tagger.spans(line).map((s) => line.slice(s.start, s.end))).toContain('LUMINARY SOFTWARE PVT LTD');
+  });
+  it('reports a person only where a payment to or from a person is plausible', () => {
+    expect(tagger.spans('RAPIDO BIKE TAXI RIDE')).toEqual([]);
+    const line = 'IMPS-P2A-430199887766-DEEPAK JOSHI-ICIC-FOOD';
+    for (const s of tagger.spans(line)) expect(s.kind).toBe('PERSON');
+  });
+  it('does not silence a real person because of a word they share with a brand', () => {
+    const line = 'UPI/CR/430112345693/RAJESH KUMAR/rajesh@okhdfcbank/Lunch';
+    expect(tagger.spans(line).map((s) => line.slice(s.start, s.end))).toContain('RAJESH KUMAR');
+  });
+});
