@@ -166,25 +166,40 @@ data.
 
 ## Deploy
 
-The web app is static and the API is a single container, so they can live on
+The web app is static and the API is a single static binary, so they live on
 different hosts.
 
-**Web (static hosting, e.g. Cloudflare Pages)**
-
-- Build command: `npm ci && npm run build:pages`, from the `web/` folder
-- Output directory: `web/dist`
-- Build variable: `VITE_API_BASE=https://api.your-domain` (must be https)
-
-`build:pages` writes `_headers` and `_redirects`. The Content-Security-Policy it
-generates lets the page connect to itself and to that API origin only.
-
-**API (any host that runs containers)**
+**Web (Cloudflare static assets)**
 
 ```sh
-cp .env.example .env              # set ALLOW_ORIGIN to the web app's https origin
-docker compose -f compose.yaml -f compose.dev.yaml up -d --build server
+cd web
+VITE_API_BASE=https://your-api-host npm run build:pages   # must be https
+rm dist/_redirects                                        # only Cloudflare Pages uses it
+npx wrangler deploy                                       # with the config below
 ```
 
-The overlay publishes the API on `127.0.0.1:8080` only, for a reverse proxy or a
-tunnel on the same host. The API allows cross-origin calls only from
-`ALLOW_ORIGIN` and speaks plain HTTP itself, so put TLS in front of it.
+```jsonc
+// wrangler.jsonc
+{
+  "name": "datashadow",
+  "compatibility_date": "2026-11-29",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+}
+```
+
+`build:pages` writes `_headers` with a Content-Security-Policy that lets the page
+connect to itself and to that API origin only. `_redirects` is written for
+Cloudflare Pages, which needs it for the single-page fallback.
+
+**API (any small VM)**
+
+```sh
+cd server
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o datashadow-server .
+```
+
+Run it under systemd with `ALLOW_ORIGIN` set to the web app's https origin. The
+server speaks plain HTTP and embeds its public data files, so a `t4g.micro` is
+plenty. Expose it through an outbound-only tunnel such as Cloudflare Tunnel, which
+adds TLS and leaves no inbound port open. The container route (`compose.yaml` with
+`compose.dev.yaml`) works the same way on any host that runs containers.
