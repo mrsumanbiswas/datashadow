@@ -1,0 +1,459 @@
+{
+ "note": "Hand-written narrations with names and employers that are not in the names list or the training data (except the first group, which the list knows). Used to compare the model with the list. Offsets are computed from [[P:..]] and [[G:..]] markers.",
+ "cases": [
+  {
+   "text": "UPI/ARJUN/arjun@okaxis/408812391",
+   "spans": [
+    [
+     4,
+     9,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/PRIYA/priya@ybl/408812392",
+   "spans": [
+    [
+     4,
+     9,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "DR MEERA CLINIC",
+   "spans": [
+    [
+     3,
+     8,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT/LANDLORD NEHA/RENT NOV",
+   "spans": [
+    [
+     14,
+     18,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "IMPS-412345678901-ROHAN-HDFC-RENT",
+   "spans": [
+    [
+     18,
+     23,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/KABIR/kabir@paytm/5551234",
+   "spans": [
+    [
+     4,
+     9,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/SIDDHARTHAN/sidd@okaxis/408812393",
+   "spans": [
+    [
+     4,
+     15,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT/PARTHASARATHY/RENT NOV",
+   "spans": [
+    [
+     5,
+     18,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/OLUWASEUN/oluwaseun@ybl/1",
+   "spans": [
+    [
+     4,
+     13,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/ZYGMUNT/zyg@paytm/2",
+   "spans": [
+    [
+     4,
+     11,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "DR KAVYASHREE CLINIC",
+   "spans": [
+    [
+     3,
+     13,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT/LANDLORD NAGARAJAN/RENT DEC",
+   "spans": [
+    [
+     14,
+     23,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/THEJASWINI/thej@okicici/3",
+   "spans": [
+    [
+     4,
+     14,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "IMPS-412345678901-FAROOQ-SBI-DINNER",
+   "spans": [
+    [
+     18,
+     24,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "TRANSFER FROM 4897691162094 LAKSHMINARAYANAN",
+   "spans": [
+    [
+     28,
+     44,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/RUKMINI/rukmini@ybl/4",
+   "spans": [
+    [
+     4,
+     11,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "FUND TRANSFER TO BHASKARAN AXIS 559912",
+   "spans": [
+    [
+     17,
+     26,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI-IGNATIUS-IGNATIUS@YBL-YESB0YBLUPI-412345678901-TRIP",
+   "spans": [
+    [
+     4,
+     12,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT/SOLOMON/SPLIT 4421",
+   "spans": [
+    [
+     5,
+     12,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "MR CHANDRASEKHARAN RENT AUG",
+   "spans": [
+    [
+     3,
+     18,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/MUTHUKUMARAN/muthu@oksbi/5",
+   "spans": [
+    [
+     4,
+     16,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/ANNAPURNA/anna@ybl/6",
+   "spans": [
+    [
+     4,
+     13,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "DR GOPALAKRISHNAN CLINIC",
+   "spans": [
+    [
+     3,
+     17,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/YUSUF/yusuf@paytm/7",
+   "spans": [
+    [
+     4,
+     9,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT/DEEPIKAA/GIFT 1212",
+   "spans": [
+    [
+     5,
+     13,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/SAMRUDDHI/samruddhi@okaxis/8",
+   "spans": [
+    [
+     4,
+     13,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "UPI/AAKASH VERMA/aakash.v@ybl/9",
+   "spans": [
+    [
+     4,
+     16,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT/HARSHAVARDHAN REDDY/RENT SEP",
+   "spans": [
+    [
+     5,
+     24,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "IMPS-412345678901-FATIMA KHATOON-ICICI-BILL",
+   "spans": [
+    [
+     18,
+     32,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "Upi/Kaveri/kaveri@ybl/10",
+   "spans": [
+    [
+     4,
+     10,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "Neft/Landlord Balasubramanian/Rent Nov",
+   "spans": [
+    [
+     14,
+     29,
+     "PERSON"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT HAZELNUT ANALYTICS PVT LTD SALARY",
+   "spans": [
+    [
+     5,
+     31,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "SALARY NORTHWIND TRADERS LLP NOV",
+   "spans": [
+    [
+     7,
+     28,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT-N123456789-CRESCENT DIGITAL LTD-SALARY",
+   "spans": [
+    [
+     16,
+     36,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "PAYROLL SUNRISE ROBOTICS PRIVATE LIMITED OCT 2026",
+   "spans": [
+    [
+     8,
+     40,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "CREDIT BAYLEAF FOODS INDIA PVT LTD SALARY 551122",
+   "spans": [
+    [
+     7,
+     34,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT MOSSBANK CAPITAL SALARY",
+   "spans": [
+    [
+     5,
+     21,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "SALARY TIDEPOOL SYSTEMS PVT LTD DEC",
+   "spans": [
+    [
+     7,
+     31,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "NEFT OAKHAVEN CONSULTING LLP SALARY",
+   "spans": [
+    [
+     5,
+     28,
+     "ORG"
+    ]
+   ]
+  },
+  {
+   "text": "ZOMATO ORDER 9981",
+   "spans": []
+  },
+  {
+   "text": "BIGBASKET ORDER 2289",
+   "spans": []
+  },
+  {
+   "text": "ATM WDL KOCHI 4821",
+   "spans": []
+  },
+  {
+   "text": "POS STARBUCKS KOLKATA",
+   "spans": []
+  },
+  {
+   "text": "SWIGGY ORDER 7246",
+   "spans": []
+  },
+  {
+   "text": "NETFLIX",
+   "spans": []
+  },
+  {
+   "text": "IRCTC 4121",
+   "spans": []
+  },
+  {
+   "text": "EMI BAJAJ FINSERV LOAN 8812345",
+   "spans": []
+  },
+  {
+   "text": "RENT NOV",
+   "spans": []
+  },
+  {
+   "text": "MAY RENT",
+   "spans": []
+  },
+  {
+   "text": "SUNDAY BRUNCH",
+   "spans": []
+  },
+  {
+   "text": "BIL/ONL/412345678901/AIRTEL 9876543210",
+   "spans": []
+  },
+  {
+   "text": "UPI/ZOMATO/zomato@icici/408812777",
+   "spans": []
+  },
+  {
+   "text": "AMAZON PAY ORDER 402",
+   "spans": []
+  },
+  {
+   "text": "DOMINOS ORDER 1177",
+   "spans": []
+  },
+  {
+   "text": "MUTUAL FUND SIP 5000",
+   "spans": []
+  }
+ ]
+}
