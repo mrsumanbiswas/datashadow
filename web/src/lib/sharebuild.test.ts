@@ -193,3 +193,20 @@ describe('an imported vault knows nothing about the person until they say so', (
     expect(fields.filter((f) => f.startsWith('profile.'))).toEqual([]);
   });
 });
+
+describe('the monthly totals in a share', () => {
+  const tx = (date: string, amount: number) => ({ id: date + amount, person_id: 'me', date, amount, category: 'Shopping', channel: 'UPI', narration: 'X', spans: [] });
+  it('give what was spent and what was received for each month, as bands', () => {
+    const v = { ...vault, transactions: [tx('2026-10-05', -40_000), tx('2026-10-06', 90_000), tx('2026-11-05', -2_00_00_000), tx('2026-11-06', 5_00_00_000)] };
+    const t = draftShare(v, settings()).generalised.totals!;
+    expect(t).toEqual([{ m: '2026-10', spent: '25k-50k', received: '50k-1L' }, { m: '2026-11', spent: '2Cr-5Cr', received: '5Cr-10Cr' }]);
+    expect(JSON.stringify(t)).not.toMatch(/\d{5,}/);
+  });
+  it('follows the privacy level for how coarse the bands are', () => {
+    const v = { ...vault, transactions: [tx('2026-11-05', -2_50_00_000)] };
+    const label = (level: keyof typeof LEVELS) => draftShare(v, settings({ level: LEVELS[level] })).generalised.totals![0]!.spent;
+    expect(label('strict')).toBe('1Cr-10Cr');
+    expect(label('balanced')).toBe('2Cr-5Cr');
+    expect(label('open')).toBe('2Cr-3Cr');
+  });
+});

@@ -52,6 +52,7 @@ test('the privacy gate holds a share back, widening lets it through, and the ser
   // The preview shows exactly what the server can read: bands and ciphertext, no names.
   const preview = await page.locator('.preview .code').innerText();
   expect(preview).toContain('dob_band');
+  expect(preview).toContain('"received"');   // each month shows what came in as well as what went out, as bands
   expect(preview).toContain('ciphertext');
   expect(preview).not.toContain('Suman');
   expect(preview).not.toContain(vault.person.pan);

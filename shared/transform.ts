@@ -63,10 +63,23 @@ const BAND_EDGES: Record<LevelParams['amountBand'], number[]> = {
 };
 
 function short(n: number): string {
+  if (n >= 10000000 && n % 10000000 === 0) return `${n / 10000000}Cr`;
   if (n >= 100000 && n % 100000 === 0) return `${n / 100000}L`;
   if (n >= 1000 && n % 1000 === 0) return `${n / 1000}k`;
   return String(n);
 }
+
+/**
+ * Bands for a month's total, which can be anything from a few thousand rupees to hundreds of
+ * crores, so they keep widening: roughly doubling at the medium level, ten times at the coarse
+ * level. A band for a single payment stops at a lakh; a total there would tell nobody anything.
+ */
+const K = 1000, L = 100000, CR = 10000000;
+const TOTAL_EDGES: Record<LevelParams['amountBand'], number[]> = {
+  coarse: [0, 10 * K, L, 10 * L, CR, 10 * CR, 100 * CR],
+  medium: [0, 10 * K, 25 * K, 50 * K, L, 2 * L, 5 * L, 10 * L, 25 * L, 50 * L, CR, 2 * CR, 5 * CR, 10 * CR, 25 * CR, 50 * CR, 100 * CR],
+  fine: [0, 10 * K, 20 * K, 30 * K, 50 * K, 75 * K, L, 2 * L, 3 * L, 5 * L, 10 * L, 15 * L, 20 * L, 30 * L, 50 * L, 75 * L, CR, 2 * CR, 3 * CR, 5 * CR, 10 * CR, 20 * CR, 50 * CR, 100 * CR],
+};
 
 export interface Band {
   /** Position of the band, so order survives generalisation. */
@@ -216,4 +229,15 @@ export function noiseVector(v: CategoryVector, epsilon: number, rng: Rng): Categ
   const out = zeroVector();
   for (const c of CATEGORIES) out[c] = Math.max(0, Math.round(v[c] + laplace(CLIPS[c] / epsilon, rng)));
   return out;
+}
+
+/** Puts a monthly total (rupees, sign ignored) in a band that scales with its size. */
+export function totalBand(amount: number, level: LevelParams['amountBand']): Band {
+  const v = Math.abs(amount);
+  const edges = TOTAL_EDGES[level];
+  let i = edges.length - 1;
+  while (i > 0 && v < edges[i]!) i--;
+  const lo = edges[i]!;
+  const hi = edges[i + 1];
+  return { index: i, label: hi === undefined ? `${short(lo)}+` : `${short(lo)}-${short(hi)}` };
 }

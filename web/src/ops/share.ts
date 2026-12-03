@@ -1,4 +1,4 @@
-import { generaliseDob, generalisePin, amountBand, monthOf } from '@shared/transform.ts';
+import { generaliseDob, generalisePin, monthOf, totalBand } from '@shared/transform.ts';
 import { bytesToLetters, lettersToBytes } from '@shared/letters.ts';
 import { INCOME_WIDTHS, incomeBandLabel, kOf, type Generalisation, type ReferenceTable } from '@shared/kanon.ts';
 import { decide, LEVELS, type Disclosure, type LevelParams, type PolicyOutcome } from '@shared/policy.ts';
@@ -64,7 +64,7 @@ export interface ShareDraft {
     dob_band?: string;
     pin_prefix?: string;
     income_band?: string;
-    totals?: { m: string; spent: string }[];
+    totals?: { m: string; spent: string; received: string }[];
   };
   /** Goes encrypted to the recipient. Label to exact value. */
   exact: Record<string, string>;
@@ -75,11 +75,16 @@ export interface ShareDraft {
 
 const LAST_MONTHS = 3;
 
-function monthlyTotals(txns: Txn[]): { m: string; spent: string }[] {
-  const byMonth = new Map<string, number>();
-  for (const t of txns) if (t.amount < 0) byMonth.set(monthOf(t.date), (byMonth.get(monthOf(t.date)) ?? 0) + -t.amount);
-  return [...byMonth].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-LAST_MONTHS)
-    .map(([m, v]) => ({ m, spent: amountBand(v, 'medium').label }));
+function monthlyTotals(txns: Txn[], level: LevelParams['amountBand']): { m: string; spent: string; received: string }[] {
+  const spent = new Map<string, number>();
+  const received = new Map<string, number>();
+  for (const t of txns) {
+    const m = monthOf(t.date);
+    if (t.amount < 0) spent.set(m, (spent.get(m) ?? 0) + -t.amount);
+    else received.set(m, (received.get(m) ?? 0) + t.amount);
+  }
+  return [...new Set([...spent.keys(), ...received.keys()])].sort().slice(-LAST_MONTHS)
+    .map((m) => ({ m, spent: totalBand(spent.get(m) ?? 0, level).label, received: totalBand(received.get(m) ?? 0, level).label }));
 }
 
 /** The profile value behind a share row, or '' when the user has not provided it. */
@@ -119,7 +124,7 @@ export function draftShare(vault: DemoVault, s: ShareSettings): ShareDraft {
       draft.generalised.income_band = incomeBandLabel(p.monthly_income, s.incomeWidth);
       draft.combo.incomeWidth = s.incomeWidth;
     } else if (row.id === 'txns') {
-      draft.generalised.totals = monthlyTotals(vault.transactions);
+      draft.generalised.totals = monthlyTotals(vault.transactions, s.level.amountBand);
     }
   }
   return draft;

@@ -298,3 +298,30 @@ func TestReferenceIsPublicAndHoldsNoIdentifiers(t *testing.T) {
 		t.Fatalf("the reference sample must not trip the identifier firewall: %v", got)
 	}
 }
+
+func TestTotalsMayBeInCroresAndCarryWhatWasReceived(t *testing.T) {
+	srv, _ := newTestServer(t)
+	good := `{"generalised":{"totals":[{"m":"2026-11","spent":"10Cr-25Cr","received":"100Cr+"},{"m":"2026-10","spent":"50k-1L"}]}}`
+	code, out := post(t, srv.URL+"/v1/derived/share", sessionA, good)
+	if code != http.StatusOK {
+		t.Fatalf("status %d: %s", code, out)
+	}
+	var res struct{ ID string }
+	_ = json.Unmarshal([]byte(strings.ReplaceAll(out, `"id"`, `"ID"`)), &res)
+	_, got, _ := getJSON(t, srv.URL+"/v1/public/share/"+res.ID)
+	totals := got["generalised"].(map[string]any)["totals"].([]any)
+	first := totals[0].(map[string]any)
+	if first["received"] != "100Cr+" || first["spent"] != "10Cr-25Cr" {
+		t.Fatalf("totals = %v", totals)
+	}
+	for name, body := range map[string]string{
+		"a plain number as a band": `{"generalised":{"totals":[{"m":"2026-11","spent":"150634145"}]}}`,
+		"words as a band":          `{"generalised":{"totals":[{"m":"2026-11","spent":"10Cr-25Cr","received":"about a lot"}]}}`,
+		"a name hidden in a band":  `{"generalised":{"totals":[{"m":"2026-11","spent":"10Cr","received":"Suman Biswas"}]}}`,
+		"too long a band":          `{"generalised":{"totals":[{"m":"2026-11","spent":"100Cr-100Cr-100Cr"}]}}`,
+	} {
+		if code, _ := post(t, srv.URL+"/v1/derived/share", sessionA, body); code != http.StatusBadRequest && code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: status %d", name, code)
+		}
+	}
+}

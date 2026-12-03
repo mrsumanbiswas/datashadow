@@ -3,8 +3,7 @@ import { BudgetExceeded, BudgetTracker } from '@shared/budget.ts';
 import { detect } from '@shared/detect.ts';
 import {
   amountBand, CATEGORIES, CLIPS, clippedCategoryTotals, generaliseDob, generalisePin, generateTokenKey,
-  laplace, maskText, monthOf, noiseVector, PlaceholderMap, seededRng, stableToken,
-} from '@shared/transform.ts';
+  laplace, maskText, monthOf, noiseVector, PlaceholderMap, seededRng, stableToken, totalBand } from '@shared/transform.ts';
 import type { DemoVault, Txn } from '@shared/types.ts';
 import demo from '../../public/demo/suman.json';
 
@@ -204,5 +203,48 @@ describe('client and server agree on the public constants', () => {
     expect([...CATEGORIES]).toEqual(cohort.categories);
     expect(CLIPS).toEqual(cohort.clips);
     for (const c of CATEGORIES) expect(cohort.percentiles[c]).toHaveLength(101);
+  });
+});
+
+describe('bands for a month\'s total', () => {
+  const LEVELS = ['coarse', 'medium', 'fine'] as const;
+
+  it('keeps widening, so a crore-a-month account is not lost in a top band of a lakh', () => {
+    expect(totalBand(65_179, 'medium').label).toBe('50k-1L');
+    expect(totalBand(1_506_34_145, 'medium').label).toBe('10Cr-25Cr');     // 15 crore
+    expect(totalBand(1_506_34_145, 'coarse').label).toBe('10Cr-100Cr');
+    expect(totalBand(1_506_34_145, 'fine').label).toBe('10Cr-20Cr');
+    expect(totalBand(3_000, 'medium').label).toBe('0-10k');
+    expect(totalBand(5_000_000_000, 'medium').label).toBe('100Cr+');
+  });
+  it('tells a lakh month from a crore month, which a single top band could not', () => {
+    for (const level of LEVELS) {
+      expect(totalBand(2_00_000, level).label).not.toBe(totalBand(2_00_00_000, level).label);
+      expect(totalBand(2_00_00_000, level).index).toBeGreaterThan(totalBand(2_00_000, level).index);
+    }
+  });
+  it('never decreases as the amount grows, and signs are ignored', () => {
+    for (const level of LEVELS) {
+      let last = -1;
+      for (let v = 0; v < 2e10; v = v === 0 ? 1 : Math.ceil(v * 1.37)) {
+        const i = totalBand(v, level).index;
+        expect(i).toBeGreaterThanOrEqual(last);
+        last = i;
+      }
+      expect(totalBand(-123_456, level)).toEqual(totalBand(123_456, level));
+    }
+  });
+  it('writes labels the server accepts and that carry no long run of digits', () => {
+    const accepted = /^(?:0|\d{1,4}(?:k|L|Cr))(?:-\d{1,4}(?:k|L|Cr)|\+)$/;   // the grammar the server enforces
+    for (const level of LEVELS) for (let v = 0; v < 2e10; v = v === 0 ? 1 : Math.ceil(v * 1.19)) {
+      const label = totalBand(v, level).label;
+      expect(label, `${level} ${v}`).toMatch(accepted);
+      expect(label).not.toMatch(/\d{5,}/);
+    }
+  });
+  it('is coarser at a stricter level', () => {
+    const count = (level: (typeof LEVELS)[number]) => new Set(Array.from({ length: 400 }, (_, i) => totalBand(10 ** (3 + (i / 400) * 7), level).label)).size;
+    expect(count('coarse')).toBeLessThan(count('medium'));
+    expect(count('medium')).toBeLessThan(count('fine'));
   });
 });

@@ -5,7 +5,7 @@ import { openShare } from '../ops/share.ts';
 import { API_BASE } from '../state/actions.ts';
 
 interface Stored {
-  generalised: { dob_band?: string; pin_prefix?: string; income_band?: string; totals?: { m: string; spent: string }[] };
+  generalised: { dob_band?: string; pin_prefix?: string; income_band?: string; totals?: { m: string; spent: string; received?: string }[] };
   ciphertext?: string;
   iv?: string;
   expires_at?: string;
@@ -69,7 +69,10 @@ export function ReportView({ id, keyLetters }: { id: string; keyLetters: string 
             {state.stored.generalised.pin_prefix && <div className="frow"><span className="t-mono-sm faint frow__key">PIN prefix</span><span className="t-mono frow__val">{state.stored.generalised.pin_prefix}</span></div>}
             {state.stored.generalised.income_band && <div className="frow"><span className="t-mono-sm faint frow__key">Monthly income</span><span className="t-mono frow__val">{state.stored.generalised.income_band}</span></div>}
             {state.stored.generalised.totals?.map((t) => (
-              <div key={t.m} className="frow"><span className="t-mono-sm faint frow__key">Spent {t.m}</span><span className="t-mono frow__val">{t.spent}</span></div>
+              <div key={t.m} className="frow">
+                <span className="t-mono-sm faint frow__key">{t.m}</span>
+                <span className="t-mono frow__val">spent {t.spent}{t.received ? ` · received ${t.received}` : ''}</span>
+              </div>
             ))}
           </Card>
         </>

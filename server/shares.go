@@ -33,14 +33,17 @@ var (
 	lettersRe = regexp.MustCompile(`^[a-p]+$`)
 	dobBandRe = regexp.MustCompile(`^\d{4}s?$`)
 	pinRe     = regexp.MustCompile(`^\d{2,4}$`)
-	bandRe    = regexp.MustCompile(`^[0-9kL+-]{1,12}$`)
+	// A band is a number with a unit and a second one or a plus: 50k-1L, 10Cr-25Cr, 100Cr+, 0-10k.
+	// A bare number is not a band, so an exact amount cannot be sent in one.
+	bandRe    = regexp.MustCompile(`^(?:0|\d{1,4}(?:k|L|Cr))(?:-\d{1,4}(?:k|L|Cr)|\+)$`)
 	shareIDRe = regexp.MustCompile(`^[a-p]{32}$`)
 	tokenRe   = regexp.MustCompile(`^[a-p]{64}$`)
 )
 
 type shareTotal struct {
-	Month string `json:"m"`
-	Spent string `json:"spent"`
+	Month    string `json:"m"`
+	Spent    string `json:"spent"`
+	Received string `json:"received,omitempty"`
 }
 
 type shareGeneralised struct {
@@ -71,7 +74,7 @@ func (d *derivedShare) valid() bool {
 		return false
 	}
 	for _, t := range g.Totals {
-		if !monthRe.MatchString(t.Month) || !bandRe.MatchString(t.Spent) {
+		if !monthRe.MatchString(t.Month) || !bandRe.MatchString(t.Spent) || (t.Received != "" && !bandRe.MatchString(t.Received)) {
 			return false
 		}
 	}
