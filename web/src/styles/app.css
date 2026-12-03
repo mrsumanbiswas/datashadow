@@ -294,3 +294,9 @@ h1, h2, p { margin: 0; }
 .filetab__name { font-weight: 700; }
 .filetab__x { border-left: 1px solid currentColor; padding: 8px 10px; font-size: 16px; line-height: 1; }
 .filetab__name:hover, .filetab__x:hover { background: rgba(127, 127, 127, 0.22); }
+
+.progress { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--ds-ink); border-left: 8px solid var(--ds-hybrid); background: var(--ds-bg-surface); }
+.progress__bar { height: 8px; background: var(--ds-bg-sunken); }
+.progress__bar > span { display: block; height: 100%; background: var(--ds-ink); transition: width 0.12s linear; }
+.progress__foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.savebar { padding: 6px 0; }

@@ -1,0 +1,38 @@
+{
+ "note": "Chromium, headless, on the machine that ran it. A million-row synthetic statement read through the real import screen, saved to the browser, used, and restored after a reload. Jank is the longest time the page could not respond, from a timer that should fire every 50 ms.",
+ "file": {
+  "megabytes": 107.7,
+  "transactions": 1063419,
+  "headline": "We found 80890 sensitive items, before anything left this device",
+  "rowsText": "Statement preview\nshowing 8 of 10,63,419 transactions"
+ },
+ "read": {
+  "ms": 29618,
+  "rowsPerSecond": 35904,
+  "longestUnresponsiveMs": 55,
+  "stallsOver200ms": 0,
+  "heapMB": 237
+ },
+ "save": {
+  "storedInBrowser": true,
+  "clickToVaultMs": 1149,
+  "clickToStoredMs": 3561,
+  "longestUnresponsiveMs": 206,
+  "stallsOver200ms": 1,
+  "heapMB": 261
+ },
+ "operations": {
+  "search": 452,
+  "exportMB": 77,
+  "export": 1805,
+  "summary": 202,
+  "benchmark": 141,
+  "inspector": 657,
+  "longestUnresponsiveMs": 1524,
+  "heapMB": 414
+ },
+ "restoreAfterReload": {
+  "ms": 4160,
+  "heapMB": 640
+ }
+}

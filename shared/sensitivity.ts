@@ -1,6 +1,6 @@
 import { detect, KIND_CLASS, type DetectionKind } from './detect.ts';
 import { tagNames } from './gazetteer.ts';
-import type { Tagger } from './tagger.ts';
+import { hasNameCue, type Tagger } from './tagger.ts';
 import type { Header, ImportedRow } from './statement.ts';
 import type { SensitivityClass, Span, SpanLabel } from './types.ts';
 
@@ -54,7 +54,7 @@ export interface Classification {
 
 const RANK: Record<SensitivityClass, number> = { direct_identifier: 3, sensitive_attribute: 2, quasi_identifier: 1, non_sensitive: 0 };
 
-function profileColumns(rows: string[][], header: Header): ColumnProfile[] {
+export function profileColumns(rows: string[][], header: Header): ColumnProfile[] {
   const c = header.columns;
   const named = new Map<number, [SensitivityClass, string]>();
   named.set(c.date, ['quasi_identifier', 'A date narrows down who and when']);
@@ -77,9 +77,9 @@ function profileColumns(rows: string[][], header: Header): ColumnProfile[] {
   });
 }
 
-interface Span2 { start: number; end: number; kind: string; layer: Layer; confidence: number; reason: string; cls: SensitivityClass }
+export interface Span2 { start: number; end: number; kind: string; layer: Layer; confidence: number; reason: string; cls: SensitivityClass }
 
-function spansIn(text: string, asReference: boolean, tagger?: Tagger): Span2[] {
+export function spansIn(text: string, asReference: boolean, tagger?: Tagger): Span2[] {
   const prefix = asReference ? 'REF ' : '';
   const out: Span2[] = detect(prefix + text).map((d) => ({
     start: d.start - prefix.length, end: d.end - prefix.length, kind: d.kind, layer: 'validators' as const,
@@ -144,9 +144,150 @@ export function classifyStatement(rows: string[][], header: Header, imported: Im
   };
 }
 
+const LABELS = new Set(['PERSON', 'ORG', 'PHONE', 'PAN', 'UPI_ID', 'EMAIL', 'AADHAAR', 'CARD']);
+const labelOf = (kind: string): SpanLabel => (LABELS.has(kind) ? kind : 'ACCOUNT') as SpanLabel;
+
 /** The labelled spans of one imported row's narration, for the vault's records. */
 export function narrationSpans(c: Classification, row: ImportedRow, narrationCol: number): Span[] {
   return c.findings
     .filter((f) => f.row === row.row - 1 && f.col === narrationCol && f.cls === 'direct_identifier')
-    .map((f) => ({ start: f.start, end: f.end, label: (f.kind === 'PERSON' || f.kind === 'ORG' || f.kind === 'PHONE' || f.kind === 'PAN' || f.kind === 'UPI_ID' || f.kind === 'EMAIL' || f.kind === 'AADHAAR' || f.kind === 'CARD' ? f.kind : 'ACCOUNT') as SpanLabel }));
+    .map((f) => ({ start: f.start, end: f.end, label: labelOf(f.kind) }));
+}
+
+const NO_SPANS: Span[] = Object.freeze([]) as unknown as Span[];
+
+/**
+ * Classifies a statement one row at a time, so a very large file never has to be held in memory.
+ * It gives the same answers as classifyStatement (a test checks that), except that:
+ *  - spans are found in the narration as it is stored (spaces tidied), not in the raw cell;
+ *  - only the first `findingRows` rows keep their findings, which is all a preview needs;
+ *  - the on-device model can be held back and run afterwards on the rows that matter most.
+ */
+export class StatementClassifier {
+  readonly columns: ColumnProfile[];
+  readonly findings: CellFinding[] = [];
+  private textColumns: ColumnProfile[];
+  private byLayer: Record<Layer, number> = { validators: 0, names: 0, model: 0, columns: 0 };
+  private direct = new Set<string>();
+  private distinctCapped = false;
+  modelRows = 0;
+
+  private header: Header;
+  private tagger: Tagger | undefined;
+  private findingRows: number;
+  private maxDistinct: number;
+
+  /** `sample` is the header row followed by the first rows of data, which is what profiles the columns. */
+  constructor(header: Header, sample: string[][], tagger?: Tagger, findingRows = 300, maxDistinct = 500_000) {
+    this.header = header;
+    this.tagger = tagger;
+    this.findingRows = findingRows;
+    this.maxDistinct = maxDistinct;
+    this.columns = profileColumns(sample, { ...header, index: 0 });
+    this.textColumns = this.columns.filter((p) => p.cls === 'direct_identifier' || p.col === header.columns.ref);
+  }
+
+  private count(kind: string, text: string, cls: SensitivityClass, layer: Layer): void {
+    this.byLayer[layer]++;
+    if (cls !== 'direct_identifier') return;
+    if (this.direct.size >= this.maxDistinct) { this.distinctCapped = true; return; }
+    this.direct.add(`${kind}\u0000${text}`);
+  }
+
+  /** The labels for this row's narration. The row's findings are kept only while it is near the top. */
+  classifyRow(r: ImportedRow): Span[] {
+    let labels: Span[] | null = null;
+    const keep = r.row <= this.findingRows;
+    for (const p of this.textColumns) {
+      const isNarration = p.col === this.header.columns.narration;
+      const text = isNarration ? r.narration : (r.raw[p.col] ?? '');
+      if (!text) continue;
+      for (const s of spansIn(text, p.col === this.header.columns.ref, this.tagger)) {
+        const word = text.slice(s.start, s.end);
+        this.count(s.kind, word, s.cls, s.layer);
+        if (s.layer === 'model') this.modelRows++;
+        if (keep) {
+          this.findings.push({ row: r.row - 1, col: p.col, start: s.start, end: s.end, text: word, kind: s.kind, cls: s.cls, layer: s.layer, confidence: s.confidence, reason: s.reason });
+        }
+        if (isNarration && s.cls === 'direct_identifier') (labels ??= []).push({ start: s.start, end: s.end, label: labelOf(s.kind) });
+      }
+    }
+    return labels ?? NO_SPANS;
+  }
+
+  /**
+   * Runs the on-device model over the most recent rows, which are the ones a summary could send,
+   * and adds what it finds to their labels. Rows with no person or salary cue are skipped, since
+   * the model cannot report anything there. `step` is called between batches so a page can stay
+   * responsive. Returns how many rows the model looked at.
+   */
+  async addModel(
+    txns: { date: string; narration: string; spans: Span[] }[], tagger: Tagger, maxRows: number,
+    step: (done: number, of: number) => Promise<void | 'stop'> = async () => {},
+  ): Promise<{ looked: number; candidates: number }> {
+    // Finding the rows that could hold a name means looking at every row, so it is done in short
+    // stretches with a turn given back in between, and without sorting a million rows when they
+    // are already in date order, which a statement nearly always is.
+    const candidates: number[] = [];
+    let ascending = true;
+    let prev = '';
+    let t0 = performance.now();
+    for (let i = 0; i < txns.length; i++) {
+      const t = txns[i]!;
+      if (hasNameCue(t.narration)) {
+        candidates.push(i);
+        if (t.date < prev) ascending = false;
+        prev = t.date;
+      }
+      if ((i & 0x1fff) === 0 && performance.now() - t0 > 10) {
+        if ((await step(0, 1)) === 'stop') return { looked: 0, candidates: candidates.length };
+        t0 = performance.now();
+      }
+    }
+    const chosen = ascending
+      ? candidates.slice(-maxRows).reverse()
+      : candidates.sort((a, b) => (txns[a]!.date < txns[b]!.date ? 1 : txns[a]!.date > txns[b]!.date ? -1 : b - a)).slice(0, maxRows);
+    t0 = performance.now();
+    let n = 0;
+    for (const i of chosen) {
+      n++;
+      const t = txns[i]!;
+      const found = spansIn(t.narration, false, tagger);
+      const model = found.filter((s) => s.layer === 'model');
+      if (model.length > 0) {
+        t.spans = found.filter((s) => s.cls === 'direct_identifier').map((s) => ({ start: s.start, end: s.end, label: labelOf(s.kind) }));
+        for (const s of model) this.count(s.kind, t.narration.slice(s.start, s.end), s.cls, 'model');
+        this.modelRows += model.length;
+      }
+      if (performance.now() - t0 > 12) {
+        if ((await step(n, chosen.length)) === 'stop') break;
+        t0 = performance.now();
+      }
+    }
+    return { looked: chosen.length, candidates: candidates.length };
+  }
+
+  result(): Classification {
+    const byKind: Record<string, number> = {};
+    for (const k of this.direct) {
+      const kind = k.split('\u0000')[0]!;
+      byKind[kind] = (byKind[kind] ?? 0) + 1;
+    }
+    const byLayer = { ...this.byLayer };
+    byLayer.columns = this.columns.filter((p) => p.cls !== 'non_sensitive' && p.layer === 'columns').length;
+    return {
+      columns: this.columns, findings: this.findings,
+      summary: {
+        directValues: this.direct.size,
+        quasiColumns: this.columns.filter((p) => p.cls === 'quasi_identifier').length,
+        sensitiveColumns: this.columns.filter((p) => p.cls === 'sensitive_attribute').length,
+        byLayer, byKind,
+      },
+    };
+  }
+
+  get distinctLimitReached(): boolean { return this.distinctCapped; }
+
+  /** The distinct identifiers found, so several statements can be counted together. */
+  get directKeys(): ReadonlySet<string> { return this.direct; }
 }

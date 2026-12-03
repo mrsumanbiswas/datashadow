@@ -1,14 +1,12 @@
 import { BudgetExceeded, BudgetTracker } from '@shared/budget.ts';
 import { compareLocally, tableMatchesClient, type CohortTable } from '@shared/cohort.ts';
-import { parseCsv } from '@shared/csv.ts';
-import { scanPayload, sensitiveValuesOf } from '@shared/leak.ts';
+import { scanPayload, sensitiveValuesOf, sensitiveValuesOfAsync } from '@shared/leak.ts';
 import type { ReferenceTable } from '@shared/kanon.ts';
 import { decide, LEVELS, type Disclosure, type PolicyOutcome } from '@shared/policy.ts';
 import { OPERATIONS, type OperationId } from '@shared/registry.ts';
 import { cryptoRng } from '@shared/transform.ts';
-import { classifyStatement, narrationSpans } from '@shared/sensitivity.ts';
 import { Tagger, type TaggerFile } from '@shared/tagger.ts';
-import { findHeader, mergeTransactions, toTransactions } from '@shared/statement.ts';
+import { mergeTransactions } from '@shared/statement.ts';
 import type { DemoVault, PolicyMode, Person, Txn } from '@shared/types.ts';
 import { clearSavedVault, loadSavedVault, saveVault } from '../lib/persist.ts';
 import { computeInsightsLocal, exportCsvLocal, searchLocal, summaryLocal } from '../ops/local.ts';
@@ -17,6 +15,7 @@ import { buildBenchmark, buildSummary, finishSummary, latestMonthOf, type Benchm
 import type { BenchmarkResult } from '../ops/results.ts';
 import { evaluateShare, freshShare, reportLink, sealShare } from '../ops/share.ts';
 import { getState, setState, type FileDraft, type ImportDraft, type OutboundRecord, type ServerEntry, type State } from './store.ts';
+import { MAX_FILE_BYTES, readStatementFile, readStatementText, yieldNow } from '../lib/readstatement.ts';
 
 export const API_BASE: string = import.meta.env.VITE_API_BASE ?? 'http://localhost:8080';
 
@@ -116,47 +115,55 @@ export async function updateProfile(patch: Partial<Person>): Promise<void> {
   setState({ remembered: await saveVault(next) });
 }
 
-const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 
-type Read = { draft: FileDraft } | { error: string };
+let importAbort: AbortController | null = null;
 
-/** Reads and classifies one statement entirely on the device. Nothing is sent anywhere. */
-function readOne(text: string, fileName: string): Read {
-  const rows = parseCsv(text);
-  const header = findHeader(rows);
-  if (!header) return { error: "We couldn't find the Date, Narration and amount columns in this file. Is it a bank statement exported as CSV?" };
-  const { rows: imported, skipped } = toTransactions(rows, header);
-  if (imported.length === 0) return { error: 'The columns were found, but no transaction rows could be read.' };
-  const classification = classifyStatement(rows, header, imported, tagger ?? undefined);
-  return { draft: { fileName, rows, header, imported, skipped, classification } };
+/** Stops a read that is in progress. Files already read stay chosen. */
+export function cancelImport(): void {
+  importAbort?.abort();
 }
 
 /** The built-in sample statement and anything else that arrives as text. */
 export async function readStatement(text: string, fileName: string): Promise<void> {
   await ensureTagger();
-  const r = readOne(text, fileName);
+  const r = readStatementText(text, fileName, tagger);
   if ('error' in r) setState({ importDraft: null, importError: r.error });
-  else setState({ importDraft: { files: [r.draft], active: 0, failed: [] }, importError: null });
+  else if ('draft' in r) setState({ importDraft: { files: [r.draft], active: 0, failed: [] }, importError: null });
 }
 
 /**
- * Reads one or more statement files. A file that cannot be read is reported by name and the
+ * Reads one or more statement files, a piece at a time, so a very large one does not freeze the
+ * page or fill memory with its text. A file that cannot be read is reported by name and the
  * others still go through. With `append`, they join the statements already chosen.
  */
 export async function importFiles(files: File[], append = false): Promise<void> {
-  if (files.length === 0) return;
+  if (files.length === 0 || getState().importProgress) return;
   await ensureTagger();
+  const ac = new AbortController();
+  importAbort = ac;
   const drafts: FileDraft[] = [];
   const failed: { fileName: string; message: string }[] = [];
-  for (const file of files) {
-    if (file.size > MAX_IMPORT_BYTES) {
-      failed.push({ fileName: file.name, message: 'That file is larger than 5 MB, which is more than a bank statement should be.' });
-      continue;
+  let cancelled = false;
+  try {
+    for (let k = 0; k < files.length; k++) {
+      const file = files[k]!;
+      if (file.size > MAX_FILE_BYTES) {
+        failed.push({ fileName: file.name, message: `That file is larger than ${MAX_FILE_BYTES / 1048576} MB, which is more than this page can read.` });
+        continue;
+      }
+      const base = { fileName: file.name, fileIndex: k, fileCount: files.length };
+      setState({ importProgress: { ...base, phase: 'reading', bytes: 0, size: file.size, rows: 0, done: 0, of: 0 } });
+      await yieldNow();
+      const r = await readStatementFile(file, tagger, (p) => setState({ importProgress: { ...base, ...p } }), ac.signal);
+      if ('cancelled' in r) { cancelled = true; break; }
+      if ('error' in r) failed.push({ fileName: file.name, message: r.error });
+      else drafts.push(r.draft);
     }
-    const r = readOne(await file.text(), file.name);
-    if ('error' in r) failed.push({ fileName: file.name, message: r.error });
-    else drafts.push(r.draft);
+  } finally {
+    setState({ importProgress: null });
+    importAbort = null;
   }
+  if (cancelled) return;
   const before = append ? getState().importDraft : null;
   if (drafts.length === 0 && !before) {
     const message = failed.length === 1 ? failed[0]!.message : `None of the ${failed.length} files could be read. ${failed.map((f) => `${f.fileName}: ${f.message}`).join(' ')}`;
@@ -191,32 +198,42 @@ export function removeImportFile(i: number): void {
   else setState({ importDraft: { ...d, files, active: Math.min(d.active, files.length - 1) } });
 }
 
-/** Every chosen file as transactions, with each narration's flagged spans kept as labels. */
-function draftLists(d: ImportDraft): Txn[][] {
-  return d.files.map((f) => f.imported.map((r) => ({
-    id: `imp-${r.row}`, person_id: 'me', date: r.date, amount: r.amount, category: r.category,
-    channel: r.channel, narration: r.narration, spans: narrationSpans(f.classification, r, f.header.columns.narration),
-  })));
+/** Past this many transactions, finding the repeats between files is left to the moment of saving. */
+const EXACT_PREVIEW_LIMIT = 150_000;
+
+export interface MergePreview {
+  /** Transactions in all the chosen files, repeats included. */
+  total: number;
+  /** After repeats are counted once, or null when there are too many to check just to show a number. */
+  unique: number | null;
+  duplicates: number | null;
+  /** How many would be new next to what is already there, or null as above. */
+  added: number | null;
 }
 
-/**
- * What saving would produce, so the screen can say it before it happens. With `existing`, the
- * chosen files are added to what is already in the vault.
- */
-export function previewMerge(d: ImportDraft, existing: Txn[] | null): { merged: Txn[]; duplicates: number; added: number } {
-  const { merged, duplicates } = mergeTransactions([...(existing ? [existing] : []), ...draftLists(d)]);
-  return { merged, duplicates, added: merged.length - (existing?.length ?? 0) };
+/** What saving would produce, so the screen can say it before it happens. */
+export function previewMerge(d: ImportDraft, existing: Txn[] | null): MergePreview {
+  const lists = d.files.map((f) => f.transactions);
+  const total = lists.reduce((n, l) => n + l.length, 0);
+  if (total + (existing?.length ?? 0) > EXACT_PREVIEW_LIMIT) return { total, unique: lists.length === 1 ? total : null, duplicates: lists.length === 1 ? 0 : null, added: existing ? null : total };
+  const { merged, duplicates } = mergeTransactions([...(existing ? [existing] : []), ...lists]);
+  return { total, unique: merged.length, duplicates, added: merged.length - (existing?.length ?? 0) };
 }
 
 /**
  * Saves the chosen statements. By default they replace the vault. With mode 'add' they join the
  * user's own data that is already there, and a transaction already present is not added twice.
  */
-export function saveImport(mode: 'replace' | 'add' = 'replace'): void {
+export async function saveImport(mode: 'replace' | 'add' = 'replace'): Promise<void> {
   const { importDraft: d, vault } = getState();
-  if (!d) return;
+  if (!d || getState().importProgress) return;
+  const big = d.files.reduce((n, f) => n + f.count, 0) > 50_000;
+  if (big) {
+    setState({ importProgress: { phase: 'saving', fileName: '', fileIndex: 0, fileCount: d.files.length, bytes: 0, size: 0, rows: 0, done: 0, of: 0 } });
+    await yieldNow();
+  }
   const keep = mode === 'add' && vault?.source === 'imported' ? vault : null;
-  const { merged } = previewMerge(d, keep ? keep.transactions : null);
+  const { merged } = mergeTransactions([...(keep ? [keep.transactions] : []), ...d.files.map((f) => f.transactions)]);
   const names = [...new Set([...(keep ? (keep.fileNames ?? (keep.fileName ? [keep.fileName] : [])) : []), ...d.files.map((f) => f.fileName)])];
   // Only the statements' own data: the sample person's name, ids and income are never carried over.
   const next: DemoVault = {
@@ -226,12 +243,14 @@ export function saveImport(mode: 'replace' | 'add' = 'replace'): void {
   // New data starts a new privacy budget and forgets releases made about the old data.
   budget = new BudgetTracker<BenchmarkRequest>(BUDGET_LIMIT);
   benchmarkCache.clear();
+  const sensitiveList = big ? await sensitiveValuesOfAsync(next, yieldNow) : sensitiveValuesOf(next);
   setState({
-    vault: next, sensitive: sensitiveValuesOf(next), results: {}, errors: {}, outbound: [],
-    budget: { spent: 0, limit: BUDGET_LIMIT }, queue: [], importDraft: null, importError: null, view: 'vault',
-    serverEntries: [], share: freshShare(), mode: 'protected', shareStopped: false,
+    vault: next, sensitive: sensitiveList, results: {}, errors: {}, outbound: [],
+    budget: { spent: 0, limit: BUDGET_LIMIT }, queue: [], importDraft: null, importError: null, importProgress: null, view: 'vault',
+    serverEntries: [], share: freshShare(), mode: 'protected', shareStopped: false, saveProgress: big ? 0 : null,
   });
-  void saveVault(next).then((ok) => setState({ remembered: ok }));
+  const ok = await saveVault(next, big ? (f) => setState({ saveProgress: f }) : undefined);
+  setState({ remembered: ok, saveProgress: null });
 }
 
 export function setChoice(rowId: string, choice: Disclosure): void {

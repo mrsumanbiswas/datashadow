@@ -31,7 +31,7 @@ describe('adversarial narrations', () => {
 
   it('summarises to the numbers shown on the Evaluation page', () => {
     expect(evaluateAdversarial(cases)).toEqual({
-      foundExpected: 18, expectedTotal: 18, unexpected: 0, cleanQuiet: 9, cleanTotal: 9, gapsStillMissed: 5, gapsTotal: 5, missed: [],
+      foundExpected: 21, expectedTotal: 21, unexpected: 0, cleanQuiet: 15, cleanTotal: 15, gapsStillMissed: 5, gapsTotal: 5, missed: [],
     });
   });
 });

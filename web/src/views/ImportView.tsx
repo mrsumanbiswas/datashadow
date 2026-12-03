@@ -1,8 +1,8 @@
-import { Fragment, useRef, type ReactNode } from 'react';
+import { Fragment, useMemo, useRef, type ReactNode } from 'react';
 import type { CellFinding, ColumnProfile } from '@shared/sensitivity.ts';
 import { Button, Card, ClassTag } from '../components/ui.tsx';
-import { discardImport, importFiles, loadSampleStatement, previewMerge, removeImportFile, saveImport, setActiveImportFile } from '../state/actions.ts';
-import { useStore, type FileDraft } from '../state/store.ts';
+import { cancelImport, discardImport, importFiles, loadSampleStatement, previewMerge, removeImportFile, saveImport, setActiveImportFile } from '../state/actions.ts';
+import { useStore, type FileDraft, type ImportProgress } from '../state/store.ts';
 
 const PREVIEW_ROWS = 8;
 
@@ -23,8 +23,8 @@ function Cell({ text, findings, profile }: { text: string; findings: CellFinding
 }
 
 function Preview({ d }: { d: FileDraft }) {
-  const { header, imported, classification: c } = d;
-  const shown = imported.slice(0, PREVIEW_ROWS);
+  const { header, classification: c } = d;
+  const shown = d.preview.slice(0, PREVIEW_ROWS);
   return (
     <div className="preview-scroll">
       <table className="stmt">
@@ -53,9 +53,32 @@ function Preview({ d }: { d: FileDraft }) {
   );
 }
 
+const mb = (b: number) => (b / 1048576).toFixed(b >= 10 * 1048576 ? 0 : 1);
+
+/** A read or a save that takes a while: what it is doing, how far along, and a way to stop it. */
+function Progress({ p }: { p: ImportProgress }) {
+  const share = p.phase === 'reading' ? (p.size ? p.bytes / p.size : 0) : p.phase === 'model' ? (p.of ? p.done / p.of : 0) : 0;
+  const what = p.phase === 'reading'
+    ? `Reading ${p.fileName}${p.fileCount > 1 ? ` (${p.fileIndex + 1} of ${p.fileCount})` : ''}: ${mb(p.bytes)} of ${mb(p.size)} MB, ${p.rows.toLocaleString('en-IN')} transactions`
+    : p.phase === 'model'
+      ? `Checking the most recent rows with the on-device model: ${p.done.toLocaleString('en-IN')} of ${p.of.toLocaleString('en-IN')}`
+      : 'Putting the statements together…';
+  return (
+    <div className="progress" role="status" aria-live="polite">
+      <div className="progress__text t-body">{what}</div>
+      <div className="progress__bar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.round(share * 100))}%` }} /></div>
+      <div className="progress__foot">
+        <span className="t-body-sm muted">Everything happens in this browser. Nothing is uploaded.</span>
+        {p.phase !== 'saving' && <Button onClick={cancelImport}>Cancel</Button>}
+      </div>
+    </div>
+  );
+}
+
 function Drop() {
   const input = useRef<HTMLInputElement>(null);
   const error = useStore((s) => s.importError);
+  const progress = useStore((s) => s.importProgress);
   return (
     <Card className="drop">
       <h2 className="t-heading">Import a bank statement</h2>
@@ -70,6 +93,7 @@ function Drop() {
         <Button variant="primary" onClick={() => input.current?.click()}>Choose CSV files</Button>
         <Button onClick={() => void loadSampleStatement()}>Use the sample statement</Button>
       </div>
+      {progress && <Progress p={progress} />}
       {error && <p className="t-body notice notice--bad" role="alert">{error}</p>}
     </Card>
   );
@@ -77,8 +101,9 @@ function Drop() {
 
 /** Identifiers counted once even when the same phone or UPI ID turns up in several files. */
 function distinctDirect(files: FileDraft[]): number {
+  if (files.length === 1) return files[0]!.classification.summary.directValues;
   const seen = new Set<string>();
-  for (const f of files) for (const x of f.classification.findings) if (x.cls === 'direct_identifier') seen.add(`${x.kind}\u0000${x.text}`);
+  for (const f of files) for (const k of f.directKeys) seen.add(k);
   return seen.size;
 }
 
@@ -88,7 +113,7 @@ function FileStrip({ files, active, onAdd }: { files: FileDraft[]; active: numbe
       {files.map((f, i) => (
         <span key={`${f.fileName}-${i}`} className={`filetab ${i === active ? 'is-on' : ''}`}>
           <button type="button" role="tab" aria-selected={i === active} className="filetab__name" onClick={() => setActiveImportFile(i)}>
-            {f.fileName} <span className="t-mono-sm">· {f.imported.length} rows</span>
+            {f.fileName} <span className="t-mono-sm">· {f.count.toLocaleString('en-IN')} rows</span>
           </button>
           <button type="button" className="filetab__x" aria-label={`Remove ${f.fileName}`} onClick={() => removeImportFile(i)}>×</button>
         </span>
@@ -102,9 +127,14 @@ export function ImportView() {
   const d = useStore((s) => s.importDraft);
   const model = useStore((s) => s.tagger);
   const vault = useStore((s) => s.vault);
+  const progress = useStore((s) => s.importProgress);
   const more = useRef<HTMLInputElement>(null);
+  const existing = vault?.source === 'imported' ? vault : null;
+  // Working out repeats between files can be slow for a big import, so it is done once per change, not per render.
+  const alone = useMemo(() => (d ? previewMerge(d, null) : null), [d]);
+  const withExisting = useMemo(() => (d && existing ? previewMerge(d, existing.transactions) : null), [d, existing]);
 
-  if (!d) {
+  if (!d || !alone) {
     return (
       <div className="view">
         <header className="view__head">
@@ -127,10 +157,17 @@ export function ImportView() {
   const total = direct + quasi + sens;
   const kinds = Object.entries(s.byKind).map(([k, n]) => `${n} ${k.replace('_', ' ')}`).join(' · ');
 
+  const n = (v: number) => v.toLocaleString('en-IN');
   // What saving would do, said before it happens.
-  const existing = vault?.source === 'imported' ? vault : null;
-  const alone = previewMerge(d, null);
-  const withExisting = existing ? previewMerge(d, existing.transactions) : null;
+  const saveNote = existing && withExisting
+    ? withExisting.added !== null && withExisting.unique !== null
+      ? `Adding gives ${n(withExisting.unique)} transactions: ${n(withExisting.added)} new, ${n(alone.total - withExisting.added)} already in your data and not added twice. Replacing keeps only these ${n(alone.unique ?? alone.total)}.`
+      : `Adding joins ${n(alone.total)} transactions to the ${n(existing.transactions.length)} you already have. Any that are in both are counted once when you save.`
+    : many
+      ? alone.unique !== null
+        ? `${n(alone.unique)} transactions in all${(alone.duplicates ?? 0) > 0 ? `; ${n(alone.duplicates!)} repeated ${alone.duplicates === 1 ? 'row is' : 'rows are'} counted once` : ''}.`
+        : `${n(alone.total)} transactions in all. Any that are in more than one file are counted once when you save.`
+      : `${n(alone.total)} transactions.`;
 
   return (
     <div className="view">
@@ -147,6 +184,7 @@ export function ImportView() {
         onChange={(e) => { const x = Array.from(e.target.files ?? []); if (x.length) void importFiles(x, true); e.target.value = ''; }}
       />
       <FileStrip files={d.files} active={d.active} onAdd={() => more.current?.click()} />
+      {progress && <Progress p={progress} />}
       {d.failed.map((x) => (
         <p key={x.fileName} className="t-body-sm notice notice--bad" role="alert"><strong>{x.fileName}</strong> was not imported. {x.message}</p>
       ))}
@@ -162,13 +200,13 @@ export function ImportView() {
         <Card className="stmt-card">
           <div className="fields__head">
             <h2 className="t-heading">{many ? `Preview of ${f.fileName}` : 'Statement preview'}</h2>
-            <span className="t-body-sm muted">showing {Math.min(PREVIEW_ROWS, f.imported.length)} of {f.imported.length} transactions</span>
+            <span className="t-body-sm muted">showing {Math.min(PREVIEW_ROWS, f.count)} of {f.count.toLocaleString('en-IN')} transactions</span>
           </div>
           <Preview d={f} />
           <p className="t-body-sm muted">Highlights show what was flagged. Hover one to see which layer found it and why.</p>
-          {f.skipped.length > 0 && (
+          {f.skippedCount > 0 && (
             <p className="t-body-sm muted">
-              {f.skipped.length} {f.skipped.length === 1 ? 'row was' : 'rows were'} not imported ({[...new Set(f.skipped.map((x) => x.reason))].join(', ')}), such as opening and closing balance lines.
+              {f.skippedCount.toLocaleString('en-IN')} {f.skippedCount === 1 ? 'row was' : 'rows were'} not imported ({[...new Set(f.skipped.map((x) => x.reason))].join(', ')}), such as opening and closing balance lines.
             </p>
           )}
         </Card>
@@ -200,25 +238,27 @@ export function ImportView() {
           </div>
           {kinds && <p className="t-body-sm muted">Found in text: {kinds}.</p>}
 
+          {f.stats.large && (
+            <div className="rule" role="note">
+              <div className="t-label muted">Large file</div>
+              <div className="t-body-sm">
+                Read in {(f.stats.ms / 1000).toFixed(1)} s. The rules and the names list checked all {f.count.toLocaleString('en-IN')} rows. The on-device model checked the {f.stats.modelRows.toLocaleString('en-IN')} most recent of the {f.stats.modelCandidates.toLocaleString('en-IN')} rows that could hold a name, because those are the ones a summary can send.
+              </div>
+            </div>
+          )}
           <div className="rule savenote" role="status">
             <div className="t-label muted">If you save</div>
-            <div className="t-body-sm">
-              {existing && withExisting
-                ? `Adding gives ${withExisting.merged.length.toLocaleString('en-IN')} transactions: ${withExisting.added.toLocaleString('en-IN')} new, ${(alone.merged.length - withExisting.added).toLocaleString('en-IN')} already in your data and not added twice. Replacing keeps only these ${alone.merged.length.toLocaleString('en-IN')}.`
-                : many
-                  ? `${alone.merged.length.toLocaleString('en-IN')} transactions in all${alone.duplicates > 0 ? `; ${alone.duplicates.toLocaleString('en-IN')} repeated ${alone.duplicates === 1 ? 'row is' : 'rows are'} counted once` : ''}.`
-                  : `${alone.merged.length.toLocaleString('en-IN')} transactions.`}
-            </div>
+            <div className="t-body-sm">{saveNote}</div>
           </div>
           <div className="drop__actions">
             <Button onClick={discardImport}>Choose another file</Button>
             {existing ? (
               <>
-                <Button onClick={() => saveImport('replace')}>Replace my data</Button>
-                <Button variant="primary" onClick={() => saveImport('add')}>Add to my existing data</Button>
+                <Button onClick={() => void saveImport('replace')} disabled={!!progress}>Replace my data</Button>
+                <Button variant="primary" onClick={() => void saveImport('add')} disabled={!!progress}>Add to my existing data</Button>
               </>
             ) : (
-              <Button variant="primary" onClick={() => saveImport('replace')}>Save to vault</Button>
+              <Button variant="primary" onClick={() => void saveImport('replace')} disabled={!!progress}>Save to vault</Button>
             )}
           </div>
         </Card>

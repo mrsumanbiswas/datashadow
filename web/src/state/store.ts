@@ -3,7 +3,7 @@ import type { LeakReport, SensitiveValue } from '@shared/leak.ts';
 import type { FieldAction } from '@shared/policy.ts';
 import type { OperationId } from '@shared/registry.ts';
 import type { ReferenceTable } from '@shared/kanon.ts';
-import type { Decision, DemoVault, PolicyMode, PrivacyLevel } from '@shared/types.ts';
+import type { Decision, DemoVault, PolicyMode, PrivacyLevel, Txn } from '@shared/types.ts';
 import type { Classification } from '@shared/sensitivity.ts';
 import type { Header, ImportedRow } from '@shared/statement.ts';
 import { freshShare, type ShareState } from '../ops/share.ts';
@@ -13,11 +13,29 @@ export type View = 'vault' | 'import' | 'share' | 'inspector' | 'evaluation';
 /** One statement that has been read and classified on the device. */
 export interface FileDraft {
   fileName: string;
-  rows: string[][];
+  size: number;
   header: Header;
-  imported: ImportedRow[];
+  /** The first rows as they were in the file, for the preview. */
+  preview: ImportedRow[];
+  /** How many transactions were read. */
+  count: number;
+  /** The first rows that were skipped, and how many in all. */
   skipped: { row: number; reason: string }[];
+  skippedCount: number;
+  /** Column profiles, a summary, and the findings in the rows near the top. */
   classification: Classification;
+  /** The distinct identifiers found in this file, as kind and text, for counting across files. */
+  directKeys: ReadonlySet<string>;
+  /** Every transaction, with its sensitive spans labelled. Ids are given when it is saved. */
+  transactions: Txn[];
+  stats: {
+    ms: number;
+    /** True for a file too big to run the model on every row. */
+    large: boolean;
+    modelRows: number;
+    modelCandidates: number;
+    distinctLimit: boolean;
+  };
 }
 
 /** The statements chosen so far, read and classified on the device but not yet saved. */
@@ -27,6 +45,19 @@ export interface ImportDraft {
   active: number;
   /** Files that could not be read, and why. The others are still imported. */
   failed: { fileName: string; message: string }[];
+}
+
+/** What a long read or save is up to, for a progress bar. */
+export interface ImportProgress {
+  phase: 'reading' | 'model' | 'saving';
+  fileName: string;
+  fileIndex: number;
+  fileCount: number;
+  bytes: number;
+  size: number;
+  rows: number;
+  done: number;
+  of: number;
 }
 
 /**
@@ -101,6 +132,10 @@ export interface State {
   reference: ReferenceTable | null;
   importDraft: ImportDraft | null;
   importError: string | null;
+  /** Set while a statement is being read or saved. */
+  importProgress: ImportProgress | null;
+  /** How much of the vault has been written to this browser so far, 0 to 1, while it is being saved. */
+  saveProgress: number | null;
   /** True after the user stopped sharing, until they share again. */
   shareStopped: boolean;
   /** Whether the user's own vault is remembered in this browser (false: storage is blocked). */
@@ -129,6 +164,8 @@ let state: State = {
   reference: null,
   importDraft: null,
   importError: null,
+  importProgress: null,
+  saveProgress: null,
   shareStopped: false,
   remembered: null,
   tagger: { status: 'idle', bytes: 0, loadMs: 0, latencyMs: null },

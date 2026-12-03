@@ -33,6 +33,15 @@ function decode(t: { shape: number[]; scale: number; data: string }): Float32Arr
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
+/** True when a line could contain a person's name or an employer, going by the words in it. */
+export function hasNameCue(text: string): boolean {
+  for (const m of text.matchAll(/[A-Za-z]+/g)) {
+    const w = m[0].toUpperCase();
+    if (PERSON_CUES.has(w) || SALARY_CUES.has(w)) return true;
+  }
+  return false;
+}
+
 export class Tagger {
   readonly hidden: number;
   readonly layers: number;
@@ -168,6 +177,14 @@ export class Tagger {
    *    one word that is not ordinary vocabulary.
    */
   spans(text: string): ExtraSpan[] {
+    // Without a person cue or a salary cue the rules below drop everything the network says, so
+    // there is no reason to run it. This returns exactly what spansFull would, much faster.
+    if (!hasNameCue(text)) return [];
+    return this.spansFull(text);
+  }
+
+  /** The same answer as spans, always running the network first. Kept so the shortcut can be tested. */
+  spansFull(text: string): ExtraSpan[] {
     const tags = this.tag(text);
     const toks = [...text.matchAll(/[A-Za-z]+/g)].map((m) => {
       const start = m.index!;

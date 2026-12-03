@@ -191,3 +191,53 @@ A fresh browser per run, with the sample data. Each run tries all six operations
 | Naive | 6 of 6 | 6 of 6 | 0 of 6 |
 
 Notes. The protected summary under throttling includes a one-time 154 KB download of the on-device model (about 3 s at 400 kbps), so it is slower there than the naive summary. For the protected run the public reference sample used by the share check was already downloaded, as it is after one visit to the Share screen. Memory (JavaScript heap, Chromium) stays around 6 MB with the sample loaded and the model in use; the exact figures from the last run are in `memory` in `resilience.json`.
+
+## Scale: a million transactions
+
+`python3 -m gen.big --rows 1000000 --out out/big/big_1m.csv --labels out/big/big_1m.labels.jsonl` (in `data/`),
+then `node --expose-gc eval/scale.ts` and `npx playwright test e2e/scale.spec.ts` from `web/`
+(writes `eval/results/scale.json` and `eval/results/scale-browser.json`)
+
+The generator (`data/gen/big.py`) writes 1,063,419 rows over ten years from one very busy
+account: UPI to people and merchants, NEFT, IMPS, RTGS, cards, ATMs, international card spends, cheques, cash, mandates,
+bills, tax, refunds, salary and rent. Identifiers appear in narrations (mobile numbers, PANs, Aadhaar numbers, cards, UPI IDs,
+emails, loan accounts); text varies in case, spacing, truncation, typos and script; and the file has repeated headers, page
+footers, blank and very long narrations, quotes, commas and line breaks inside cells, bad dates and repeated lines. Every
+sensitive span is labelled. The people and employers in it are ones the on-device model never trained on.
+
+**In a real browser** (Chromium, persistent profile, on the machine that ran it; exact figures from the last run are in `eval/results/scale-browser.json` and on the Evaluation page, and they vary a little from run to run): the 107.7 MB
+file is read in about 20 to 30 s. The longest the page was unresponsive was under 60 ms, with no stalls over 200 ms. The vault is usable about a second after clicking
+Save and fully written to the browser's storage after about 3 s. After a reload it is back in about 3 to 4 s. On the whole vault: search about half a second,
+export of 77 MB under 2 s, monthly summary and peer benchmark about a quarter of a second, opening the Inspector under a second. JavaScript heap about 240 MB after
+reading and about 400 MB after using it.
+
+**Detection scored against the generator's labels** (a prediction is right if it is the same kind and covers at least half of the labelled span):
+
+| Kind | Precision | Recall |
+|---|---|---|
+| UPI IDs | 1.000 | 0.990 |
+| Mobile numbers | 0.994 | 0.997 |
+| PAN | 1.000 | 0.996 |
+| Aadhaar | 1.000 | 1.000 |
+| Cards | 1.000 | 0.988 |
+| Emails | 1.000 | 0.985 |
+| Account numbers | 1.000 | 0.974 |
+| People, rules and names list only | 0.245 | 0.025 |
+| People, with the on-device model (5,015-row sample) | 0.819 | 0.892 |
+
+Only 1,519 of 384,561 rows with nothing sensitive were flagged.
+
+**What running at this size found.** Scoring against labels over a million rows turned up detector problems that small tests did
+not: about one in ten UPI reference numbers (`UPI/DR/648740055478/...`) passed the Aadhaar checksum and was flagged as an Aadhaar
+number, because the reference-number rule did not allow for the `DR` or `CR` after the channel; NEFT references of letters and
+digits were read as cards; UPI IDs made from a mobile number were reported as phone numbers; and ten-digit policy numbers were
+read as mobiles. Each is fixed and has a case in `shared/adversarial-cases.json`. The first full scoring had Aadhaar precision
+0.04 and phone precision 0.70.
+
+**What makes it fit.** The file is read as a stream and never held as text. Rows are labelled in the same pass. Lines with no
+person or salary cue skip the on-device model entirely, which gives the same answer as running it. The model then runs only on
+the 1,000 most recent rows that could hold a name. The page is handed back to the browser every few milliseconds, saving is
+written in blocks of 20,000 rows, and the leak scan prunes on the first six characters of each value, which is exact.
+
+**Limits.** The data is synthetic and in the formats its generator writes, so this shows behaviour at scale, not accuracy on a
+stranger's real statement. A browser's private window may not allow enough storage for a vault this large. The row cap is 2,000,000.

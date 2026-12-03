@@ -10,6 +10,8 @@ import ladderJson from '../../../eval/results/ladder.json';
 import namesJson from '../../../shared/names-eval-cases.json';
 import namesResults from '../../../eval/results/names.json';
 import resilienceJson from '../../../eval/results/resilience.json';
+import scaleBrowserJson from '../../../eval/results/scale-browser.json';
+import scaleJson from '../../../eval/results/scale.json';
 import taggerJson from '../../../eval/results/tagger.json';
 import leakNaive from '../../../eval/results/leak-naive.json';
 import leakProtected from '../../../eval/results/leak-protected.json';
@@ -65,6 +67,27 @@ const f1 = (x: NameScore) => (x.precision + x.recall === 0 ? 0 : (2 * x.precisio
 const HELD_ROWS: [string, NamesRun][] = [
   ['Names list', heldOutSet.names_list], ['Network alone', heldOutSet.raw_network], ['Network plus word rules (the app)', heldOutSet.model],
 ];
+
+interface ScaleKind { precision: number; recall: number; tp: number; fp: number; fn: number }
+interface ScaleNode {
+  file: { megabytes: number; transactions: number };
+  rulesAndNamesList: { perKind: Record<string, ScaleKind>; unlabelledRows: number; unlabelledRowsFlagged: number };
+  modelSample: { rows: number; rulesAndList: Record<string, ScaleKind>; rulesListAndModel: Record<string, ScaleKind> };
+  modelOnLatest: { rowsChecked: number; rowsThatCouldHoldAName: number; msPerRow: number };
+}
+interface ScaleBrowser {
+  file: { megabytes: number; transactions: number };
+  read: { ms: number; longestUnresponsiveMs: number; stallsOver200ms: number; heapMB: number };
+  save: { clickToVaultMs: number; clickToStoredMs: number };
+  operations: Record<string, number>;
+  restoreAfterReload: { ms: number };
+}
+const scaleNode = scaleJson as unknown as ScaleNode;
+const scaleBrowser = scaleBrowserJson as unknown as ScaleBrowser;
+const SCALE_KINDS: [string, string][] = [
+  ['UPI_ID', 'UPI IDs'], ['PHONE', 'Mobile numbers'], ['PAN', 'PAN'], ['AADHAAR', 'Aadhaar'], ['CARD', 'Cards'], ['EMAIL', 'Emails'], ['ACCOUNT', 'Account numbers'],
+];
+const sec = (ms: number) => (ms >= 10000 ? `${Math.round(ms / 1000)} s` : `${(ms / 1000).toFixed(1)} s`);
 
 const pct = (v: number, d = 2) => `${(v * 100).toFixed(d)}%`;
 const n = (v: number) => v.toLocaleString('en-IN');
@@ -252,6 +275,37 @@ export function EvaluationView() {
         </table></div>
         <p className="t-body-sm muted">
           Its limit: names unlike anything it trained on, such as Zygmunt or Oluwaseun, are missed. Training names and employers exclude every name and employer the data generator uses, and some layouts and separators are held out entirely.
+        </p>
+      </Card>
+
+      <Card className="scale">
+        <h2 className="t-heading">A million transactions</h2>
+        <p className="t-body-sm muted">
+          A synthetic statement of {n(scaleBrowser.file.transactions)} transactions ({scaleBrowser.file.megabytes} MB) in ten years of varied narrations: UPI, NEFT, cards, cheques, cash, mandates, other scripts, repeated headers and bad rows.
+          It is read in this browser as a stream, so the file never sits in memory as text, and the page keeps responding.
+        </p>
+        <div className="stats">
+          <div className="stat"><div className="t-label">Read and labelled</div><div className="t-display-m">{sec(scaleBrowser.read.ms)}</div><div className="t-body-sm muted">worst moment the page did not respond: {scaleBrowser.read.longestUnresponsiveMs} ms; stalls over 200 ms: {scaleBrowser.read.stallsOver200ms}</div></div>
+          <div className="stat"><div className="t-label">Usable after saving</div><div className="t-display-m">{sec(scaleBrowser.save.clickToVaultMs)}</div><div className="t-body-sm muted">written to this browser's storage in {sec(scaleBrowser.save.clickToStoredMs)}</div></div>
+          <div className="stat"><div className="t-label">Back after a reload</div><div className="t-display-m">{sec(scaleBrowser.restoreAfterReload.ms)}</div><div className="t-body-sm muted">the whole vault, from this device</div></div>
+          <div className="stat"><div className="t-label">Memory</div><div className="t-display-m">{scaleBrowser.read.heapMB} MB</div><div className="t-body-sm muted">JavaScript heap after reading, {scaleBrowser.operations.heapMB} MB after using it</div></div>
+        </div>
+        <p className="t-body-sm muted">
+          On all of it: search {sec(scaleBrowser.operations.search!)}, export of {scaleBrowser.operations.exportMB} MB {sec(scaleBrowser.operations.export!)}, monthly summary {sec(scaleBrowser.operations.summary!)}, peer benchmark {sec(scaleBrowser.operations.benchmark!)}, opening the Inspector {sec(scaleBrowser.operations.inspector!)}.
+        </p>
+        <h3 className="t-heading">Did it find the sensitive details? Scored against the generator's own labels</h3>
+        <div className="table-scroll"><table className="data">
+          <thead><tr><th>Found by the rules</th><th>Precision</th><th>Recall</th><th>Found / missed</th></tr></thead>
+          <tbody>
+            {SCALE_KINDS.map(([k, label]) => { const r = scaleNode.rulesAndNamesList.perKind[k]!; return (
+              <tr key={k}><td>{label}</td><td className="t-mono-sm">{r.precision.toFixed(3)}</td><td className="t-mono-sm">{r.recall.toFixed(3)}</td><td className="t-mono-sm">{n(r.tp)} / {n(r.fn)}</td></tr>
+            ); })}
+            <tr><td>People, by the rules and names list alone</td><td className="t-mono-sm">{scaleNode.rulesAndNamesList.perKind.PERSON!.precision.toFixed(3)}</td><td className="t-mono-sm">{scaleNode.rulesAndNamesList.perKind.PERSON!.recall.toFixed(3)}</td><td className="t-mono-sm">names it has not seen are not in the list</td></tr>
+            <tr><td>People, with the on-device model ({n(scaleNode.modelSample.rows)}-row sample)</td><td className="t-mono-sm">{scaleNode.modelSample.rulesListAndModel.PERSON!.precision.toFixed(3)}</td><td className="t-mono-sm">{scaleNode.modelSample.rulesListAndModel.PERSON!.recall.toFixed(3)}</td><td className="t-mono-sm">names the model never trained on</td></tr>
+          </tbody>
+        </table></div>
+        <p className="t-body-sm muted">
+          Only {n(scaleNode.rulesAndNamesList.unlabelledRowsFlagged)} of {n(scaleNode.rulesAndNamesList.unlabelledRows)} rows with nothing sensitive were flagged. On a file this size the rules and the names list label every row; the model, at about {scaleNode.modelOnLatest.msPerRow.toFixed(0)} ms a row, checks the {n(scaleNode.modelOnLatest.rowsChecked)} most recent of the {n(scaleNode.modelOnLatest.rowsThatCouldHoldAName)} rows that could hold a name, because those are the ones a summary can send. The data is synthetic and in the formats its generator writes, so this shows how the pipeline behaves at scale, not how it would score on a stranger's real statement.
         </p>
       </Card>
 

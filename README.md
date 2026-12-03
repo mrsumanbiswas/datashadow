@@ -66,7 +66,7 @@ flowchart LR
 | Peer benchmark | on the device, from **downloaded** public statistics | the cohort data is aggregate and small (about 5 KB), so download beats upload |
 | Monthly summary | hybrid | text is masked, the server writes the sentence around placeholders, exact amounts and names are restored here |
 | Share with an accountant | derived | per-field Exact / Generalised / Withhold, a k-anonymity check, exact fields encrypted in the browser |
-| Import statements | on the device | one or more CSVs read and classified in the browser, nothing uploaded; a transaction that appears in two files is counted once, and later statements can be added to what is already there |
+| Import statements | on the device | one or more CSVs read and classified in the browser, from a few rows to over a million, as a stream with a progress bar and a cancel button, nothing uploaded; a transaction that appears in two files is counted once, and later statements can be added to what is already there |
 
 **Sharing.** Exact fields are encrypted with a fresh key. The server stores
 ciphertext it cannot open, and the key lives only in the link's `#` fragment,
@@ -105,6 +105,13 @@ guessing is 0.05%):
 Dropping the obvious id fields is not enough, and masking identifiers is not
 enough. Generalising amounts is what breaks the salary fingerprint.
 
+At scale: a synthetic statement of 1,063,419 transactions (107.7 MB) is read in this browser in
+about 20 to 30 s as a stream, with the page never unresponsive for more than about 50 ms, saved to the device, restored after a
+reload in about 3 to 4 s, and searched, exported and summarised in under two seconds each. Against the generator's own
+labels the rules find UPI IDs (precision 1.000, recall 0.990), mobile numbers (0.994 / 0.997), PANs, Aadhaar and cards
+with every one of them above 0.98 recall; people the model has never seen are found with precision 0.82 and recall 0.89
+(the names list alone finds about 2%). See [eval/README.md](eval/README.md).
+
 With the connection switched off, the protected build finishes 4 of 6 operations
 straight away and 2 more (benchmark, share) when the connection returns; the naive
 build finishes 0 of 6. On a throttled 400 kbps link both finish all six. Details and
@@ -129,6 +136,7 @@ instead of uploading anything.
   reported on salary lines. Numbers for every test set are in `eval/results/names.json`.
 - The k-anonymity check uses a synthetic reference sample. In production it would
   be census-style aggregate counts.
+- A very large file (over 2 MB) gets the on-device model only on its 1,000 most recent rows that could hold a name, because those are the ones a summary can send and the model costs about 11 ms a row. Older rows are labelled by the rules and the names list, so a name the list does not know in an old row is not labelled. Files over 400 MB or 2,000,000 transactions are refused with a message. Saving a very large vault needs storage space; a private window may not allow it, and the page says so.
 - Shared reports are held in server memory only, for the time the sender picks (1 hour, 24 hours or 7 days), and are lost if the server restarts. There is no database yet.
 - Residual contextual leakage cannot be ruled out.
 

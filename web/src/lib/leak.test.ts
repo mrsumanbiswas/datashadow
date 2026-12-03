@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scanPayload, sensitiveValuesOf } from '@shared/leak.ts';
+import { scanPayload, sensitiveValuesOf, sensitiveValuesOfAsync } from '@shared/leak.ts';
 import type { DemoVault, Person } from '@shared/types.ts';
 
 const person = {
@@ -46,5 +46,45 @@ describe('leak scanner', () => {
     const r = scanPayload('{"a":"234567890123","b":"234567890123","n":"ARJUN"}', values);
     expect(r.hits.find((h) => h.fieldId === 'profile.aadhaar')?.count).toBe(2);
     expect(r.bytes).toBe(12 * 2 + 5);
+  });
+});
+
+describe('scanning with a very large list of values', () => {
+  it('finds exactly what a plain scan finds, and fast', () => {
+    let seed = 99;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const word = () => Array.from({ length: 4 + Math.floor(rnd() * 8) }, () => 'abcdefghijklmnop'[Math.floor(rnd() * 16)]).join('');
+    const many = Array.from({ length: 60_000 }, (_, i) => ({ fieldId: 'txn.narration', value: word() + i }));
+    const planted = ['abcdefgh1234', 'zz@ybl', 'KAVISH SHARMA', 'ab12', 'q7', 'longer-than-six-chars'];
+    const values = [...many, ...planted.map((value) => ({ fieldId: 'profile.full_name', value }))];
+    const payload = `{"text":"paid ${planted[0]} and ${planted[1]} twice ${planted[1]} also ${planted[3]} ${planted[5]}","note":"${many[1234]!.value}"}`;
+    const small = scanPayload(payload, values.slice(0, 1500).concat(values.slice(-planted.length)));
+    const big = scanPayload(payload, values);
+    const t0 = performance.now();
+    scanPayload(payload, values);
+    const ms = performance.now() - t0;
+    const plain = values.flatMap((v) => (payload.includes(v.value) ? [v.value] : []));
+    expect(big.hits.map((h) => h.value).sort()).toEqual(plain.sort());
+    expect(big.hits.find((h) => h.value === 'zz@ybl')!.count).toBe(2);
+    expect(big.hits.some((h) => h.value === 'ab12')).toBe(true);
+    expect(big.hits.some((h) => h.value === 'longer-than-six-chars')).toBe(true);
+    expect(small.hits.some((h) => h.value === 'abcdefgh1234')).toBe(true);
+    expect(ms).toBeLessThan(500);
+  });
+});
+
+describe('the list of sensitive values built in stretches', () => {
+  it('is the same list as the one built in one go', async () => {
+    const vault = {
+      person: { ...person }, source: 'imported' as const,
+      transactions: Array.from({ length: 3000 }, (_, i) => ({
+        id: `t${i}`, person_id: 'me', date: '2026-01-01', amount: -1, category: 'Shopping', channel: 'UPI',
+        narration: `UPI/DR/${i}/NAME${i % 40}/x${i % 70}@ybl`, spans: i % 3 === 0 ? [{ start: 11, end: 17, label: 'PERSON' as const }] : [],
+      })),
+    } as unknown as DemoVault;
+    let steps = 0;
+    const later = await sensitiveValuesOfAsync(vault, async () => { steps++; });
+    expect(later).toEqual(sensitiveValuesOf(vault));
+    expect(steps).toBeGreaterThanOrEqual(0);
   });
 });

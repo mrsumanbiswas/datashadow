@@ -162,6 +162,36 @@
      "14/03/1998"
     ]
    ]
+  },
+  {
+   "name": "Aadhaar after an AEPS label",
+   "text": "AEPS WDL AADHAAR 401645043284 KOCHI",
+   "expect": [
+    [
+     "AADHAAR",
+     "401645043284"
+    ]
+   ]
+  },
+  {
+   "name": "UPI ID made from a mobile number",
+   "text": "UPI/427509668094/VATEYA SHARMA/9012713703@pnb/THANKS",
+   "expect": [
+    [
+     "UPI_ID",
+     "9012713703@pnb"
+    ]
+   ]
+  },
+  {
+   "name": "mobile number after a label for something else",
+   "text": "PLEASE CALL 9876543210 ABOUT THE POLICY",
+   "expect": [
+    [
+     "PHONE",
+     "9876543210"
+    ]
+   ]
   }
  ],
  "clean": [
@@ -200,6 +230,30 @@
   {
    "name": "order id",
    "text": "AMAZON PAY ORDER 402-1234567-8901234"
+  },
+  {
+   "name": "UPI debit reference that happens to pass the Aadhaar checksum",
+   "text": "UPI/DR/648740055478/ORDER"
+  },
+  {
+   "name": "IMPS P2A reference that happens to pass the Aadhaar checksum",
+   "text": "IMPS-P2A-668930662768-FOOD"
+  },
+  {
+   "name": "NEFT reference of letters and digits that happens to pass the card checksum",
+   "text": "NEFT CR-N706965547305616-GIFT"
+  },
+  {
+   "name": "NEFT reference between names and notes that passes the Aadhaar checksum",
+   "text": "NEFT-ACME-636443775587-REFUND"
+  },
+  {
+   "name": "insurance policy number of ten digits",
+   "text": "INSURANCE PREMIUM BAJAJ ALLIANZ POLICY 7121969210"
+  },
+  {
+   "name": "UTR with letters in front that starts like a country code",
+   "text": "NEFT CR-CNRBR917369315616-LUNCH"
   }
  ],
  "gaps": [

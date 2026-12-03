@@ -46,6 +46,25 @@ export function sensitiveValuesOf(vault: DemoVault): SensitiveValue[] {
   return out;
 }
 
+/** The same list, built in short stretches with a turn given back in between, for a statement too large to do in one go. */
+export async function sensitiveValuesOfAsync(vault: DemoVault, step: () => Promise<void>): Promise<SensitiveValue[]> {
+  const seen = new Set<string>();
+  const out: SensitiveValue[] = [];
+  const push = (fieldId: string, value: string) => {
+    const key = `${fieldId}\u0000${value}`;
+    if (value.length < MIN_LENGTH || seen.has(key)) return;
+    seen.add(key);
+    out.push({ fieldId, value });
+  };
+  for (const f of PROFILE_FIELDS) push(`profile.${f}`, String(vault.person[f]));
+  let t0 = performance.now();
+  for (const t of vault.transactions) {
+    for (const s of t.spans) push('txn.narration', t.narration.slice(s.start, s.end));
+    if (performance.now() - t0 > 10) { await step(); t0 = performance.now(); }
+  }
+  return out;
+}
+
 const encoder = new TextEncoder();
 
 function countOccurrences(haystack: string, needle: string): number {
@@ -59,10 +78,28 @@ function countOccurrences(haystack: string, needle: string): number {
   }
 }
 
+/** Every run of n characters in the payload. A value can only be in the payload if its first n characters are. */
+function grams(payload: string, n: number): Set<string> {
+  const out = new Set<string>();
+  for (let i = 0; i + n <= payload.length; i++) out.add(payload.slice(i, i + n));
+  return out;
+}
+
+const MANY_VALUES = 2000;
+const LONG = 6;
+
 export function scanPayload(payload: string, values: SensitiveValue[]): LeakReport {
   const hits: LeakHit[] = [];
   let bytes = 0;
+  // With hundreds of thousands of values (a large statement), looking each one up in the payload
+  // would take seconds. Checking first whether its opening characters occur at all is exact,
+  // because a value cannot occur without them, and rules out nearly all of them at once. Most
+  // values are long enough to be checked on six characters, which are far more selective than three.
+  const many = values.length > MANY_VALUES;
+  const short = many ? grams(payload, 3) : null;
+  const long = many ? grams(payload, LONG) : null;
   for (const v of values) {
+    if (many && (v.value.length >= LONG ? !long!.has(v.value.slice(0, LONG)) : v.value.length >= 3 && !short!.has(v.value.slice(0, 3)))) continue;
     const count = countOccurrences(payload, v.value);
     if (count > 0) {
       hits.push({ fieldId: v.fieldId, value: v.value, count });

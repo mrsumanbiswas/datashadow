@@ -37,8 +37,8 @@ test('the Evaluation page shows exactly what the result files say, and loads not
   expect(await page.locator('.chart__dot--leak').count()).toBe(curve.rows.length);
 
   // Detection numbers are computed live from the shared cases.
-  await expect(page.locator('.detect')).toContainText('18 of 18');
-  await expect(page.locator('.detect')).toContainText('9 of 9');
+  await expect(page.locator('.detect')).toContainText('21 of 21');
+  await expect(page.locator('.detect')).toContainText('15 of 15');
   await expect(page.locator('.detect')).toContainText('5 of 5');
 
   // The offline column comes from the policy engine.
@@ -116,4 +116,25 @@ test('resilience, detection quality and utility are shown exactly as the result 
 
   // Utility: one row per epsilon in the curve.
   for (const r of curve.rows) await expect(page.locator('tr', { hasText: `${(r.attackerTop1 * 100).toFixed(1)}%` }).first()).toBeVisible();
+});
+
+test('the million-transaction section shows exactly what the result files say', async ({ page }) => {
+  const b = read('scale-browser.json');
+  const s = read('scale.json');
+  await page.goto('/');
+  await page.click('.side__item:has-text("Evaluation")');
+  await expect(page.locator('h1')).toContainText('Measured, not claimed');
+  const text = await page.locator('.scale').innerText();
+
+  expect(text).toContain(`${b.file.transactions.toLocaleString('en-IN')} transactions`);
+  expect(text).toContain(`worst moment the page did not respond: ${b.read.longestUnresponsiveMs} ms`);
+  expect(text).toContain(`stalls over 200 ms: ${b.read.stallsOver200ms}`);
+  expect(text).toContain(`${b.read.heapMB} MB`);
+  for (const [kind, label] of [['UPI_ID', 'UPI IDs'], ['PHONE', 'Mobile numbers'], ['AADHAAR', 'Aadhaar'], ['CARD', 'Cards']] as const) {
+    const k = s.rulesAndNamesList.perKind[kind];
+    await expect(page.locator('.scale tr', { hasText: label })).toContainText(`${k.precision.toFixed(3)}`);
+    await expect(page.locator('.scale tr', { hasText: label })).toContainText(`${k.recall.toFixed(3)}`);
+  }
+  const people = s.modelSample.rulesListAndModel.PERSON;
+  await expect(page.locator('.scale tr', { hasText: 'with the on-device model' })).toContainText(`${people.recall.toFixed(3)}`);
 });

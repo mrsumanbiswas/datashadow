@@ -88,9 +88,13 @@ export function InspectorView() {
   }, [entry]);
 
   // What the naive build would have sent for the same action, measured without sending it.
+  // For a very large statement that body would be tens of megabytes, so it is worked out from the latest rows only and says so.
+  const NAIVE_SAMPLE = 150;
+  const sampled = !!vault && vault.transactions.length > 5000;
   const naiveWould = useMemo(() => {
     if (!vault || !last) return null;
-    const body = JSON.stringify(naiveBody(last.op, vault, ''));
+    const shown = vault.transactions.length > 5000 ? { ...vault, transactions: vault.transactions.slice(-NAIVE_SAMPLE) } : vault;
+    const body = JSON.stringify(naiveBody(last.op, shown, ''));
     return scanPayload(body, sensitive);
   }, [vault, last, sensitive]);
 
@@ -197,6 +201,7 @@ export function InspectorView() {
             {naiveWould.bytes.toLocaleString('en-IN')} raw sensitive bytes ({naiveWould.hits.length} values), including{' '}
             {[...new Set(naiveWould.hits.map((h) => h.value))].slice(0, 4).join(' · ')}
           </span>
+          {sampled && <span className="t-body-sm muted">Counted over the latest {NAIVE_SAMPLE} of {vault!.transactions.length.toLocaleString('en-IN')} transactions, because sending all of them would be far larger.</span>}
         </div>
       )}
       {!isProtected && leakedValues.size > 0 && (

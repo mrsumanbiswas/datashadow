@@ -31,10 +31,21 @@ export const DEFAULT_MIN_CONFIDENCE = 0.5;
 const UPI_HANDLES = new Set([
   'okhdfcbank', 'okicici', 'oksbi', 'okaxis', 'ybl', 'ibl', 'axl', 'paytm', 'apl', 'upi', 'sbi',
   'icici', 'hdfcbank', 'axisbank', 'kotak', 'airtel', 'jio', 'freecharge', 'postbank', 'fbl', 'yesbank',
+  'pnb', 'idfcbank', 'idfcfirst', 'okbizaxis', 'ikwik', 'aubank', 'rbl', 'cnrb', 'barodampay', 'unionbank', 'indus',
+  'federal', 'kmbl', 'dbs', 'citi', 'hsbc', 'sc', 'pz', 'payzapp', 'yapl', 'abfspay', 'slice', 'navi', 'jupiteraxis', 'ezeepay',
+  'cboi', 'centralbank', 'indianbank', 'iob', 'allbank', 'uboi', 'obc', 'lime', 'tapicici', 'dlb', 'kvb', 'tmb', 'csb', 'ubi',
 ]);
 // Entity-type letters allowed in a PAN's 4th position.
 const PAN_ENTITY = new Set([...'ABCFGHLJPTK']);
-const TXN_REF_CONTEXT = /(?:utr|ref(?:erence)?|rrn|imps|neft|rtgs|upi|txn|trf)[\s:#/-]*$/i;
+// A long number right after a payment channel is a reference, not an identity. Channels are often
+// followed by a direction or a kind (UPI/DR/, UPI/CR/, IMPS-P2A-), which must not hide that.
+const TXN_REF_CONTEXT = /(?:utr|ref(?:erence)?|rrn|imps|neft|rtgs|upi|txn|trf)(?:[\s:#/-]*(?:dr|cr|p2a|p2m|p2p|ecom|pos))*[\s:#/-]*$/i;
+// ...unless the narration says outright that it is an Aadhaar number.
+// A narration that names a payment channel earlier on: any long number after it is that payment's reference.
+const CHANNEL_BEFORE = /\b(?:upi|imps|neft|rtgs|nach|ach|ecs)\b/i;
+// Labels that say what a bare 10-digit number is, so it is not mistaken for a mobile number.
+const NOT_A_PHONE = /(?:policy|loan|a\/c|acct?|account|invoice|consumer|customer|connection|meter|folio|cheque|chq|order|receipt)(?:\s*(?:no\.?|number|id|#))?[\s:#/-]*$/i;
+const AADHAAR_CONTEXT = /(?:aadhaar|aadhar|uidai?|aeps)(?:\s+(?:wdl|withdrawal|no\.?|number|id))*[\s:#/-]*$/i;
 
 function cand(text: string, kind: DetectionKind, start: number, end: number, confidence: number, reason: string): Detection {
   return { kind, start, end, text: text.slice(start, end), confidence, reason };
@@ -44,21 +55,28 @@ function cand(text: string, kind: DetectionKind, start: number, end: number, con
 function classify(text: string, start: number, end: number, digits: string, lens: number[]): Detection | null {
   const n = digits.length;
   const before = text[start - 1] ?? '';
-  const refContext = TXN_REF_CONTEXT.test(text.slice(Math.max(0, start - 14), start));
+  const lead = text.slice(Math.max(0, start - 24), start);
+  const aadhaarContext = AADHAAR_CONTEXT.test(lead);
+  const refContext = !aadhaarContext && (TXN_REF_CONTEXT.test(lead) || CHANNEL_BEFORE.test(text.slice(0, start)));
+  // Digits stuck to a letter (N706965547305616, HDFCR123456789012) are an alphanumeric reference.
+  const glued = /[A-Za-z]/.test(before);
   // Aadhaar and cards are printed in one block or in even groups of four. Anything else
   // (e.g. two ids joined by a dash) is not one number.
   const evenGroups = lens.length === 1 || lens.slice(0, -1).every((l) => l === 4);
 
-  if (n === 10 && /^[6-9]/.test(digits)) return cand(text, 'PHONE', start, end, 0.95, '10-digit mobile number');
+  if (n === 10 && /^[6-9]/.test(digits)) {
+    if (NOT_A_PHONE.test(lead)) return cand(text, 'PHONE', start, end, 0.45, '10 digits, but labelled as something other than a phone number');
+    return cand(text, 'PHONE', start, end, 0.95, '10-digit mobile number');
+  }
   if (n === 11 && /^0[6-9]/.test(digits)) return cand(text, 'PHONE', start, end, 0.9, 'mobile number with a leading 0');
   if (n === 12) {
     if (before === '+' && /^91[6-9]/.test(digits)) return cand(text, 'PHONE', start, end, 0.97, 'mobile number with +91');
-    if (evenGroups && aadhaarValid(digits)) {
-      return cand(text, 'AADHAAR', start, end, refContext ? 0.45 : 0.99, refContext ? 'valid checksum, but next to a transaction reference' : 'valid Aadhaar checksum');
+    if (evenGroups && aadhaarValid(digits) && !glued) {
+      return cand(text, 'AADHAAR', start, end, refContext ? 0.45 : 0.99, refContext ? 'valid checksum, but next to a transaction reference' : aadhaarContext ? 'valid Aadhaar checksum, after an Aadhaar label' : 'valid Aadhaar checksum');
     }
-    if (/^91[6-9]/.test(digits)) return cand(text, 'PHONE', start, end, 0.8, 'mobile number with country code');
+    if (/^91[6-9]/.test(digits) && !glued) return cand(text, 'PHONE', start, end, 0.8, 'mobile number with country code');
   }
-  if (n >= 13 && n <= 19 && evenGroups) {
+  if (n >= 13 && n <= 19 && evenGroups && !glued) {
     if (luhnValid(digits)) return cand(text, 'CARD', start, end, 0.97, 'valid card checksum');
     if (n === 16 && !refContext) return cand(text, 'CARD', start, end, 0.5, '16 digits, checksum failed');
   }
@@ -107,7 +125,9 @@ function patterns(text: string): Detection[] {
     cand(text, 'EMAIL', m.index, m.index + m[0].length, 0.98, 'email address')));
 
   out.push(...regexAll(text, /(?<![A-Za-z0-9._%])[A-Za-z0-9._]{2,}@[A-Za-z]{2,}(?![A-Za-z0-9]|\.[A-Za-z])/g, (m) => {
-    const handle = m[0].slice(m[0].indexOf('@') + 1).toLowerCase();
+    const at = m[0].indexOf('@');
+    const handle = m[0].slice(at + 1).toLowerCase();
+    if (/^[6-9]\d{9}$/.test(m[0].slice(0, at))) return cand(text, 'UPI_ID', m.index, m.index + m[0].length, 0.97, 'UPI ID made from a mobile number');
     return UPI_HANDLES.has(handle)
       ? cand(text, 'UPI_ID', m.index, m.index + m[0].length, 0.96, 'UPI ID with a known bank handle')
       : cand(text, 'UPI_ID', m.index, m.index + m[0].length, 0.75, 'looks like a UPI ID');

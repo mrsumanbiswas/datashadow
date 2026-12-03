@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tagNames } from '@shared/gazetteer.ts';
 import { evaluateNames, type NameCase } from '@shared/names-eval.ts';
-import { Tagger, type TaggerFile } from '@shared/tagger.ts';
+import { hasNameCue, Tagger, type TaggerFile } from '@shared/tagger.ts';
 import casesJson from '../../../shared/names-eval-cases.json';
 import metrics from '../../../eval/results/tagger.json';
 import namesResults from '../../../eval/results/names.json';
@@ -148,5 +148,37 @@ describe('on realistic narrations from several banks, scored with the rules in p
   });
   it('beats the names list on people by a wide margin', () => {
     expect(sets['realistic-3']!.model.PERSON.recall).toBeGreaterThan(sets['realistic-3']!.names_list.PERSON.recall + 0.4);
+  });
+});
+
+describe('the shortcut for lines with no cue', () => {
+  const lines = (() => {
+    const out: string[] = [];
+    for (const set of [casesJson, realistic1, realistic2, realistic3]) for (const c of (set as unknown as { cases: NameCase[] }).cases) out.push(c.text);
+    const words = ['UPI', 'NEFT', 'DR', 'CR', 'SALARY', 'RAJESH', 'KUMAR', 'ZOMATO', 'ORDER', 'BIGBASKET', 'TO', 'FROM', 'RENT', 'MR', 'AMAN', 'PVT', 'LTD', 'ATM', 'POS', 'INDIA', 'BANK', '4412', 'x@ybl'];
+    let seed = 7;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    for (let i = 0; i < 250; i++) out.push(Array.from({ length: 2 + Math.floor(rnd() * 6) }, () => words[Math.floor(rnd() * words.length)]).join(rnd() < 0.5 ? '/' : ' '));
+    return out;
+  })();
+
+  it('never changes an answer', () => {
+    for (const l of lines) expect(tagger.spans(l), l).toEqual(tagger.spansFull(l));
+  }, 120_000);
+  it('skips the network for lines that cannot hold a name', () => {
+    expect(hasNameCue('ZOMATO ORDER 9981')).toBe(false);
+    expect(hasNameCue('ATM WDL KOCHI 4821')).toBe(false);
+    expect(hasNameCue('UPI/KAVISH/kavish@okaxis/1')).toBe(true);
+    expect(hasNameCue('NEFT SALARY')).toBe(true);
+  });
+  it('is much faster on ordinary lines', () => {
+    const plain = Array.from({ length: 300 }, (_, i) => `ZOMATO ORDER ${i} BIGBASKET DELIVERY`);
+    const t0 = performance.now();
+    for (const l of plain) tagger.spans(l);
+    const fast = performance.now() - t0;
+    const t1 = performance.now();
+    for (const l of plain.slice(0, 30)) tagger.spansFull(l);
+    const full = ((performance.now() - t1) / 30) * 300;
+    expect(fast).toBeLessThan(full / 20);
   });
 });

@@ -295,6 +295,7 @@ export function VaultView() {
   const fileName = useStore((s) => s.vault?.fileName);
   const count = useStore((s) => s.vault?.transactions.length ?? 0);
   const remembered = useStore((s) => s.remembered);
+  const saving = useStore((s) => s.saveProgress);
   const error = useStore((s) => s.errors.export);
 
   const doExport = async () => {
@@ -331,7 +332,9 @@ export function VaultView() {
         <div className="banner banner--own" role="status">
           <span className="t-body banner__text">
             <strong>Your statement</strong> · {fileName} · {count.toLocaleString('en-IN')} transactions.{' '}
-            {remembered === false ? 'This browser would not store it, so it will be gone when you close the page.' : 'Kept only in this browser. Nothing was uploaded.'} Naive mode is off for your own data.
+            {saving !== null
+              ? `Saving to this device: ${Math.round(saving * 100)}%. Keep this page open until it finishes.`
+              : remembered === false ? 'This browser would not store it, so it will be gone when you close the page.' : 'Kept only in this browser. Nothing was uploaded.'} Naive mode is off for your own data.
           </span>
           <Button onClick={() => { if (window.confirm('Remove your statement from this device and go back to the sample?')) void removeMyData(); }}>Remove my data</Button>
         </div>

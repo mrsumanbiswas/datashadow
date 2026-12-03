@@ -1,0 +1,309 @@
+{
+ "note": "Synthetic statement from gen/big.py, read through the real single-pass import in 64 KB pieces. People and employers are ones the on-device model never trained on. Formats are the ones the generator writes, so this shows behaviour at scale, not accuracy on a stranger's real statement.",
+ "file": {
+  "megabytes": 107.7,
+  "rows": 1063419,
+  "transactions": 1063419,
+  "skipped": 586
+ },
+ "speed": {
+  "readMs": 11660,
+  "rowsPerSecond": 91203,
+  "megabytesPerSecond": 9.2
+ },
+ "memory": {
+  "heapUsedMB": 709,
+  "peakRssMB": 940
+ },
+ "rulesAndNamesList": {
+  "scoredAgainstGroundTruth": 1063419,
+  "perKind": {
+   "PERSON": {
+    "tp": 9128,
+    "fp": 28191,
+    "fn": 362134,
+    "masked": 9128,
+    "precision": 0.2446,
+    "recall": 0.0246,
+    "f1": 0.0447,
+    "maskedShare": 0.0246
+   },
+   "ORG": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 120,
+    "masked": 0,
+    "precision": 1,
+    "recall": 0,
+    "f1": 0,
+    "maskedShare": 0
+   },
+   "UPI_ID": {
+    "tp": 507408,
+    "fp": 13,
+    "fn": 4983,
+    "masked": 507522,
+    "precision": 1,
+    "recall": 0.9903,
+    "f1": 0.9951,
+    "maskedShare": 0.9905
+   },
+   "PHONE": {
+    "tp": 34431,
+    "fp": 227,
+    "fn": 106,
+    "masked": 34431,
+    "precision": 0.9935,
+    "recall": 0.9969,
+    "f1": 0.9952,
+    "maskedShare": 0.9969
+   },
+   "PAN": {
+    "tp": 7391,
+    "fp": 0,
+    "fn": 29,
+    "masked": 7391,
+    "precision": 1,
+    "recall": 0.9961,
+    "f1": 0.998,
+    "maskedShare": 0.9961
+   },
+   "AADHAAR": {
+    "tp": 2057,
+    "fp": 0,
+    "fn": 0,
+    "masked": 2057,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "maskedShare": 1
+   },
+   "CARD": {
+    "tp": 3101,
+    "fp": 0,
+    "fn": 37,
+    "masked": 3101,
+    "precision": 1,
+    "recall": 0.9882,
+    "f1": 0.9941,
+    "maskedShare": 0.9882
+   },
+   "EMAIL": {
+    "tp": 3109,
+    "fp": 0,
+    "fn": 49,
+    "masked": 3122,
+    "precision": 1,
+    "recall": 0.9845,
+    "f1": 0.9922,
+    "maskedShare": 0.9886
+   },
+   "ACCOUNT": {
+    "tp": 15319,
+    "fp": 0,
+    "fn": 414,
+    "masked": 15319,
+    "precision": 1,
+    "recall": 0.9737,
+    "f1": 0.9867,
+    "maskedShare": 0.9737
+   }
+  },
+  "unlabelledRows": 384561,
+  "unlabelledRowsFlagged": 1519
+ },
+ "modelSample": {
+  "rows": 5015,
+  "rulesAndList": {
+   "PERSON": {
+    "tp": 43,
+    "fp": 149,
+    "fn": 1831,
+    "masked": 43,
+    "precision": 0.224,
+    "recall": 0.0229,
+    "f1": 0.0416,
+    "maskedShare": 0.0229
+   },
+   "ORG": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "masked": 0,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "maskedShare": 1
+   },
+   "UPI_ID": {
+    "tp": 2557,
+    "fp": 0,
+    "fn": 28,
+    "masked": 2558,
+    "precision": 1,
+    "recall": 0.9892,
+    "f1": 0.9946,
+    "maskedShare": 0.9896
+   },
+   "PHONE": {
+    "tp": 160,
+    "fp": 1,
+    "fn": 2,
+    "masked": 160,
+    "precision": 0.9938,
+    "recall": 0.9877,
+    "f1": 0.9907,
+    "maskedShare": 0.9877
+   },
+   "PAN": {
+    "tp": 38,
+    "fp": 0,
+    "fn": 0,
+    "masked": 38,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "maskedShare": 1
+   },
+   "AADHAAR": {
+    "tp": 11,
+    "fp": 0,
+    "fn": 0,
+    "masked": 11,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "maskedShare": 1
+   },
+   "CARD": {
+    "tp": 18,
+    "fp": 0,
+    "fn": 0,
+    "masked": 18,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "maskedShare": 1
+   },
+   "EMAIL": {
+    "tp": 15,
+    "fp": 0,
+    "fn": 1,
+    "masked": 15,
+    "precision": 1,
+    "recall": 0.9375,
+    "f1": 0.9677,
+    "maskedShare": 0.9375
+   },
+   "ACCOUNT": {
+    "tp": 74,
+    "fp": 0,
+    "fn": 1,
+    "masked": 74,
+    "precision": 1,
+    "recall": 0.9867,
+    "f1": 0.9933,
+    "maskedShare": 0.9867
+   }
+  },
+  "rulesListAndModel": {
+   "PERSON": {
+    "tp": 1671,
+    "fp": 370,
+    "fn": 203,
+    "masked": 1671,
+    "precision": 0.8187,
+    "recall": 0.8917,
+    "f1": 0.8536,
+    "maskedShare": 0.8917
+   },
+   "ORG": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "masked": 0,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "maskedShare": 1
+   },
+   "UPI_ID": {
+    "tp": 2557,
+    "fp": 0,
+    "fn": 28,
+    "masked": 2559,
+    "precision": 1,
+    "recall": 0.9892,
+    "f1": 0.9946,
+    "maskedShare": 0.9899
+   },
+   "PHONE": {
+    "tp": 160,
+    "fp": 1,
+    "fn": 2,
+    "masked": 160,
+    "precision": 0.9938,
+    "recall": 0.9877,
+    "f1": 0.9907,
+    "maskedShare": 0.9877
+   },
+   "PAN": {
+    "tp": 38,
+    "fp": 0,
+    "fn": 0,
+    "masked": 38,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "maskedShare": 1
+   },
+   "AADHAAR": {
+    "tp": 11,
+    "fp": 0,
+    "fn": 0,
+    "masked": 11,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "maskedShare": 1
+   },
+   "CARD": {
+    "tp": 18,
+    "fp": 0,
+    "fn": 0,
+    "masked": 18,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "maskedShare": 1
+   },
+   "EMAIL": {
+    "tp": 15,
+    "fp": 0,
+    "fn": 1,
+    "masked": 15,
+    "precision": 1,
+    "recall": 0.9375,
+    "f1": 0.9677,
+    "maskedShare": 0.9375
+   },
+   "ACCOUNT": {
+    "tp": 74,
+    "fp": 0,
+    "fn": 1,
+    "masked": 74,
+    "precision": 1,
+    "recall": 0.9867,
+    "f1": 0.9933,
+    "maskedShare": 0.9867
+   }
+  },
+  "msPerRowWithModel": 3.42
+ },
+ "modelOnLatest": {
+  "rowsChecked": 1000,
+  "rowsThatCouldHoldAName": 690042,
+  "ms": 10822,
+  "msPerRow": 10.82
+ }
+}

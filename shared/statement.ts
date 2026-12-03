@@ -137,39 +137,44 @@ export interface ImportResult {
   skipped: { row: number; reason: string }[];
 }
 
-export function toTransactions(rows: string[][], header: Header): ImportResult {
+/** What one row of the file turned out to be: a transaction, something to skip, or nothing at all. */
+export type RowRead = { ok: ImportedRow } | { skip: string } | null;
+
+/** Reads one row against the header. `row` is its 1-based position among the file's non-empty rows. */
+export function rowToImported(r: string[], row: number, header: Header): RowRead {
   const c = header.columns;
+  const date = parseDate(r[c.date] ?? '');
+  if (!date) return r.some((x) => x !== '') ? { skip: 'no readable date' } : null;
+  let amount: number | null = null;
+  if (c.debit !== undefined || c.credit !== undefined) {
+    const dr = c.debit !== undefined ? parseAmount(r[c.debit] ?? '') : null;
+    const cr = c.credit !== undefined ? parseAmount(r[c.credit] ?? '') : null;
+    if (dr !== null && dr !== 0) amount = -Math.abs(dr);
+    else if (cr !== null && cr !== 0) amount = Math.abs(cr);
+  } else if (c.amount !== undefined) {
+    amount = parseAmount(r[c.amount] ?? '');
+    const t = c.drcr !== undefined ? (r[c.drcr] ?? '').toLowerCase() : '';
+    if (amount !== null && /^d/.test(t)) amount = -Math.abs(amount);
+    else if (amount !== null && /^c/.test(t)) amount = Math.abs(amount);
+  }
+  if (amount === null) return { skip: 'no readable amount' };
+  const narration = (r[c.narration] ?? '').replace(/\s+/g, ' ').trim();
+  return {
+    ok: {
+      row, date, narration, ref: c.ref !== undefined ? (r[c.ref] ?? '') : '', amount,
+      category: categorise(narration, amount), channel: channelOf(narration), raw: r,
+    },
+  };
+}
+
+export function toTransactions(rows: string[][], header: Header): ImportResult {
   const out: ImportedRow[] = [];
   const skipped: ImportResult['skipped'] = [];
   for (let i = header.index + 1; i < rows.length; i++) {
-    const r = rows[i]!;
-    const row = i + 1;
-    const date = parseDate(r[c.date] ?? '');
-    if (!date) {
-      if (r.some((x) => x !== '')) skipped.push({ row, reason: 'no readable date' });
-      continue;
-    }
-    let amount: number | null = null;
-    if (c.debit !== undefined || c.credit !== undefined) {
-      const dr = c.debit !== undefined ? parseAmount(r[c.debit] ?? '') : null;
-      const cr = c.credit !== undefined ? parseAmount(r[c.credit] ?? '') : null;
-      if (dr !== null && dr !== 0) amount = -Math.abs(dr);
-      else if (cr !== null && cr !== 0) amount = Math.abs(cr);
-    } else if (c.amount !== undefined) {
-      amount = parseAmount(r[c.amount] ?? '');
-      const t = c.drcr !== undefined ? (r[c.drcr] ?? '').toLowerCase() : '';
-      if (amount !== null && /^d/.test(t)) amount = -Math.abs(amount);
-      else if (amount !== null && /^c/.test(t)) amount = Math.abs(amount);
-    }
-    if (amount === null) {
-      skipped.push({ row, reason: 'no readable amount' });
-      continue;
-    }
-    const narration = (r[c.narration] ?? '').replace(/\s+/g, ' ').trim();
-    out.push({
-      row, date, narration, ref: c.ref !== undefined ? (r[c.ref] ?? '') : '', amount,
-      category: categorise(narration, amount), channel: channelOf(narration), raw: r,
-    });
+    const read = rowToImported(rows[i]!, i + 1, header);
+    if (!read) continue;
+    if ('skip' in read) skipped.push({ row: i + 1, reason: read.skip });
+    else out.push(read.ok);
   }
   return { rows: out, skipped };
 }
@@ -184,18 +189,34 @@ export const KNOWN_CATEGORIES: readonly string[] = [...CATEGORIES, 'Income'];
  * is two payments.
  */
 export function mergeTransactions(lists: Txn[][]): { merged: Txn[]; duplicates: number } {
+  const byDate = (a: Txn, b: Txn) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  if (lists.length === 1) {
+    // One statement: nothing to compare, every row stays. The objects were just made by the
+    // importer, so they are given their ids in place instead of being copied.
+    const only = lists[0]!;
+    let sorted = true;
+    for (let i = 1; i < only.length; i++) if (only[i - 1]!.date > only[i]!.date) { sorted = false; break; }
+    const merged = sorted ? only : [...only].sort(byDate);
+    for (let i = 0; i < merged.length; i++) merged[i]!.id = `imp-${i}`;
+    return { merged, duplicates: 0 };
+  }
   const key = (t: Txn) => `${t.date}|${t.amount.toFixed(2)}|${t.narration}`;
   const kept = new Map<string, Txn[]>();
   let total = 0;
   for (const list of lists) {
     total += list.length;
     const group = new Map<string, Txn[]>();
-    for (const t of list) group.set(key(t), [...(group.get(key(t)) ?? []), t]);
+    for (const t of list) {
+      const k = key(t);
+      const g = group.get(k);
+      if (g) g.push(t); else group.set(k, [t]);
+    }
     for (const [k, g] of group) {
-      const have = kept.get(k) ?? [];
-      if (g.length > have.length) kept.set(k, [...have, ...g.slice(have.length)]);
+      const have = kept.get(k);
+      if (!have) kept.set(k, g);
+      else if (g.length > have.length) kept.set(k, [...have, ...g.slice(have.length)]);
     }
   }
-  const merged = [...kept.values()].flat().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const merged = [...kept.values()].flat().sort(byDate);
   return { merged: merged.map((t, i) => ({ ...t, id: `imp-${i}` })), duplicates: total - merged.length };
 }
