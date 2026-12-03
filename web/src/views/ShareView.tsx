@@ -4,8 +4,8 @@ import type { Person } from '@shared/types.ts';
 import type { Disclosure } from '@shared/policy.ts';
 import { FIELDS } from '@shared/registry.ts';
 import { Button, Card, ClassTag, DecisionChip } from '../components/ui.tsx';
-import { evaluateShare, LIFETIMES, profileValue, SHARE_ROWS, WIDENING_LABEL } from '../ops/share.ts';
-import { loadReference, runOperation, setAcceptRisk, setChoice, setLifetime, stopSharing, updateProfile, widenIncomeBand } from '../state/actions.ts';
+import { evaluateShare, LIFETIMES, MONTH_CHOICES, profileValue, SHARE_ROWS, WIDENING_LABEL } from '../ops/share.ts';
+import { loadReference, runOperation, setAcceptRisk, setChoice, setLifetime, setMonths, stopSharing, updateProfile, widenIncomeBand } from '../state/actions.ts';
 import { setState, useStore } from '../state/store.ts';
 import { ShareNaive } from './StubViews.tsx';
 
@@ -108,6 +108,12 @@ function ShareProtected() {
     () => (vault ? evaluateShare(vault, { share, level, online, budget, reference }) : null),
     [vault, share, level, online, budget, reference],
   );
+  // Counted once per vault: a statement can have a million rows.
+  const monthsHeld = useMemo(() => {
+    const seen = new Set<string>();
+    if (vault) for (const t of vault.transactions) seen.add(t.date.slice(0, 7));
+    return seen.size;
+  }, [vault]);
   if (!vault || !ev) return null;
 
   const { draft, k, outcome, nextWidening } = ev;
@@ -198,6 +204,17 @@ function ShareProtected() {
 {draft.withheld.length > 0 ? `\n\n// withheld: ${draft.withheld.join(', ')}` : ''}
 {k !== null ? `\n// k-anonymity: ${k} ${k < required ? '<' : '≥'} ${required}${blocked ? '  HELD BACK' : ''}` : ''}
           </pre>
+          {draft.generalised.totals && (
+            <div className="lifetime">
+              <span className="t-label">Months shared</span>
+              <div className="seg seg--small" role="group" aria-label="Months shared">
+                {MONTH_CHOICES.map((c) => (
+                  <button key={c.months} type="button" className={`seg__btn ${share.months === c.months ? 'is-on' : ''}`} aria-pressed={share.months === c.months} onClick={() => setMonths(c.months)}>{c.label}</button>
+                ))}
+              </div>
+              <span className="t-body-sm preview__note">{draft.generalised.totals.length} of {monthsHeld} in your vault</span>
+            </div>
+          )}
           <div className="lifetime">
             <span className="t-label">Link lasts</span>
             <div className="seg seg--small" role="group" aria-label="Link lifetime">

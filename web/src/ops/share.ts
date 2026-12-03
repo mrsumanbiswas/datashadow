@@ -56,6 +56,8 @@ export interface ShareSettings {
   choices: Choices;
   incomeWidth: number;
   level: LevelParams;
+  /** How many of the latest months to share; 0 for all of them. Three if left out. */
+  months?: number;
 }
 
 export interface ShareDraft {
@@ -73,9 +75,20 @@ export interface ShareDraft {
   withheld: string[];
 }
 
-const LAST_MONTHS = 3;
+/** How many of the latest months a share carries when nothing says otherwise. 0 means every month there is. */
+const DEFAULT_MONTHS = 3;
 
-function monthlyTotals(txns: Txn[], level: LevelParams['amountBand']): { m: string; spent: string; received: string }[] {
+/** The choices offered for how many months to share. */
+export const MONTH_CHOICES = [
+  { months: 3, label: '3' },
+  { months: 6, label: '6' },
+  { months: 12, label: '12' },
+  { months: 36, label: '36' },
+  { months: 0, label: 'All' },
+] as const;
+export const DEFAULT_SHARED_MONTHS = 12;
+
+function monthlyTotals(txns: Txn[], level: LevelParams['amountBand'], months: number): { m: string; spent: string; received: string }[] {
   const spent = new Map<string, number>();
   const received = new Map<string, number>();
   for (const t of txns) {
@@ -83,7 +96,8 @@ function monthlyTotals(txns: Txn[], level: LevelParams['amountBand']): { m: stri
     if (t.amount < 0) spent.set(m, (spent.get(m) ?? 0) + -t.amount);
     else received.set(m, (received.get(m) ?? 0) + t.amount);
   }
-  return [...new Set([...spent.keys(), ...received.keys()])].sort().slice(-LAST_MONTHS)
+  const all = [...new Set([...spent.keys(), ...received.keys()])].sort();
+  return (months > 0 ? all.slice(-months) : all)
     .map((m) => ({ m, spent: totalBand(spent.get(m) ?? 0, level).label, received: totalBand(received.get(m) ?? 0, level).label }));
 }
 
@@ -124,7 +138,7 @@ export function draftShare(vault: DemoVault, s: ShareSettings): ShareDraft {
       draft.generalised.income_band = incomeBandLabel(p.monthly_income, s.incomeWidth);
       draft.combo.incomeWidth = s.incomeWidth;
     } else if (row.id === 'txns') {
-      draft.generalised.totals = monthlyTotals(vault.transactions, s.level.amountBand);
+      draft.generalised.totals = monthlyTotals(vault.transactions, s.level.amountBand, s.months ?? DEFAULT_MONTHS);
     }
   }
   return draft;
@@ -223,10 +237,12 @@ export interface ShareState {
   acceptRisk: boolean;
   /** Seconds the link should work for. */
   lifetime: number;
+  /** How many of the latest months the share carries; 0 for all. */
+  months: number;
 }
 
 export function freshShare(): ShareState {
-  return { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false, lifetime: DEFAULT_LIFETIME };
+  return { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false, lifetime: DEFAULT_LIFETIME, months: DEFAULT_SHARED_MONTHS };
 }
 
 export interface ShareEvaluation {
@@ -246,7 +262,7 @@ export function evaluateShare(
 ): ShareEvaluation {
   const choices = effectiveChoices(vault.person, o.share.choices);
   const widened = applyWidening(o.level, choices, o.share.widenSteps);
-  const settings: ShareSettings = { choices, incomeWidth: widened.incomeWidth, level: widened.level };
+  const settings: ShareSettings = { choices, incomeWidth: widened.incomeWidth, level: widened.level, months: o.share.months };
   const draft = draftShare(vault, settings);
   const k = o.reference ? kForDraft(vault, draft, o.reference) : null;
   const outcome = decide({

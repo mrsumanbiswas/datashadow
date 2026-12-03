@@ -22,6 +22,8 @@ const (
 	maxSharesPerOwner = 20
 	defaultShareTTL   = 24 * time.Hour
 	maxCipher         = 4096
+	// Twenty years of months. A share may carry as many as the sender chooses; each is only a band.
+	maxMonths = 240
 )
 
 // The lifetimes a share may ask for, in seconds: an hour, a day, a week.
@@ -70,7 +72,7 @@ func (d *derivedShare) valid() bool {
 	if g.IncomeBand != "" && !bandRe.MatchString(g.IncomeBand) {
 		return false
 	}
-	if len(g.Totals) > 12 {
+	if len(g.Totals) > maxMonths {
 		return false
 	}
 	for _, t := range g.Totals {

@@ -283,6 +283,10 @@ export function setMode(mode: PolicyMode): void {
   setState({ mode, results: {}, errors: {}, queue: [] });
 }
 
+export function setMonths(months: number): void {
+  setState((s) => ({ share: { ...s.share, months, acceptRisk: false } }));
+}
+
 export function setLifetime(seconds: number): void {
   setState((s) => ({ share: { ...s.share, lifetime: seconds } }));
 }

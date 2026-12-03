@@ -210,3 +210,32 @@ describe('the monthly totals in a share', () => {
     expect(label('open')).toBe('2Cr-3Cr');
   });
 });
+
+describe('how many months a share carries', () => {
+  const tx = (date: string, amount: number) => ({ id: date + amount, person_id: 'me', date, amount, category: 'Shopping', channel: 'UPI', narration: 'X', spans: [] });
+  const years = { ...vault, transactions: Array.from({ length: 48 }, (_, i) => tx(`${2023 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-10`, -1000 * (i + 1))) };
+  const months = (n?: number) => draftShare(years, settings(n === undefined ? {} : { months: n })).generalised.totals!.map((t) => t.m);
+
+  it('shares the latest three when nothing says otherwise', () => {
+    expect(months()).toEqual(['2026-10', '2026-11', '2026-12']);
+  });
+  it('shares as many of the latest months as asked for', () => {
+    expect(months(6)).toHaveLength(6);
+    expect(months(12)).toHaveLength(12);
+    expect(months(12)[11]).toBe('2026-12');
+    expect(months(36)).toHaveLength(36);
+  });
+  it('shares every month when asked for all, oldest first', () => {
+    const all = months(0);
+    expect(all).toHaveLength(48);
+    expect(all[0]).toBe('2023-01');
+    expect([...all].sort()).toEqual(all);
+  });
+  it('shares fewer than asked for when the vault holds fewer', () => {
+    expect(draftShare({ ...vault, transactions: years.transactions.slice(-5) }, settings({ months: 12 })).generalised.totals).toHaveLength(5);
+  });
+  it('starts the app at a year', () => {
+    const ev = evaluateShare(years, { share: freshShare(), level: 'balanced', online: true, budget: { spent: 0, limit: 20 }, reference: table });
+    expect(ev.draft.generalised.totals).toHaveLength(12);
+  });
+});

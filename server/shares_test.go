@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -61,7 +62,7 @@ func TestShareValidation(t *testing.T) {
 		"bad dob band":           `{"generalised":{"dob_band":"nineties"}}`,
 		"bad pin prefix":         `{"generalised":{"pin_prefix":"6820301"}}`,
 		"bad month":              `{"generalised":{"totals":[{"m":"nov","spent":"1k-2k"}]}}`,
-		"too many months":        `{"generalised":{"totals":[` + strings.Repeat(`{"m":"2026-10","spent":"1k-2k"},`, 13) + `{"m":"2026-10","spent":"1k-2k"}]}}`,
+		"too many months":        `{"generalised":{"totals":[` + strings.Repeat(`{"m":"2026-10","spent":"1k-2k"},`, maxMonths) + `{"m":"2026-10","spent":"1k-2k"}]}}`,
 	} {
 		if code, out := post(t, srv.URL+"/v1/derived/share", sessionA, body); code != http.StatusBadRequest {
 			t.Errorf("%s: status %d, want 400 (%s)", name, code, out)
@@ -323,5 +324,18 @@ func TestTotalsMayBeInCroresAndCarryWhatWasReceived(t *testing.T) {
 		if code, _ := post(t, srv.URL+"/v1/derived/share", sessionA, body); code != http.StatusBadRequest && code != http.StatusUnprocessableEntity {
 			t.Errorf("%s: status %d", name, code)
 		}
+	}
+}
+
+func TestALongHistoryOfMonthsIsAccepted(t *testing.T) {
+	srv, _ := newTestServer(t)
+	var parts []string
+	for i := 0; i < 120; i++ {
+		parts = append(parts, fmt.Sprintf(`{"m":"%04d-%02d","spent":"10Cr-25Cr","received":"50k-1L"}`, 2016+i/12, i%12+1))
+	}
+	body := `{"ttl_seconds":3600,"generalised":{"totals":[` + strings.Join(parts, ",") + `]}}`
+	code, out := post(t, srv.URL+"/v1/derived/share", sessionA, body)
+	if code != http.StatusOK {
+		t.Fatalf("ten years of months: status %d: %s", code, out)
 	}
 }

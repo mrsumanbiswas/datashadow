@@ -176,3 +176,24 @@ test('a link lasts as long as chosen, says when it ends, and only its owner can 
   await accountant.reload();
   await expect(accountant.locator('[role="alert"]')).toContainText('not found');
 });
+
+test('a share carries as many months as the sender chooses, and says how many there are', async ({ page }) => {
+  const t = traffic(page);
+  await openShare(page);
+  const months = async () => ((await page.locator('.preview .code').innerText()).match(/"m":/g) ?? []).length;
+
+  // The sample holds a year. A year is what it starts with.
+  await expect(page.locator('[aria-label="Months shared"] .is-on')).toHaveText('12');
+  await expect(page.locator('.preview')).toContainText('12 of 12 in your vault');
+  expect(await months()).toBe(12);
+  await page.click('[aria-label="Months shared"] button:has-text("3")');
+  expect(await months()).toBe(3);
+  await page.click('[aria-label="Months shared"] button:has-text("All")');
+  expect(await months()).toBe(12);
+
+  await page.click('[aria-label="Months shared"] button:has-text("6")');
+  await page.click('button:has-text("Share report")');
+  await expect(page.locator('.shared')).toContainText('Report shared');
+  const sent = JSON.parse(t.posts[0]!.body) as { generalised: { totals: unknown[] } };
+  expect(sent.generalised.totals).toHaveLength(6);
+});
