@@ -1,0 +1,219 @@
+{
+ "method": "A fresh browser per run with the sample data. Throttled is 400 kbps each way with 400 ms latency. Offline switches the network off, tries every operation, then reconnects and waits for anything that queued. For the protected run the public reference sample was already downloaded, as it is after one visit to Share.",
+ "notes": [
+  "The first protected summary also downloads the 154 KB on-device model, once. At 400 kbps that is about 3 seconds of the throttled summary time."
+ ],
+ "operations": [
+  "insights",
+  "search",
+  "export",
+  "summary",
+  "benchmark",
+  "share"
+ ],
+ "throttle": {
+  "kbps": 400,
+  "latencyMs": 400
+ },
+ "memory": {
+  "beforeMB": 5.6,
+  "afterMB": 5.9,
+  "note": "JavaScript heap in use after a garbage collection, in Chromium: with the sample data loaded, then after all six operations with the on-device model loaded."
+ },
+ "runs": {
+  "protected/online": {
+   "insights": {
+    "outcome": "done",
+    "ms": 32
+   },
+   "search": {
+    "outcome": "done",
+    "ms": 80
+   },
+   "export": {
+    "outcome": "done",
+    "ms": 34
+   },
+   "summary": {
+    "outcome": "done",
+    "ms": 236
+   },
+   "benchmark": {
+    "outcome": "done",
+    "ms": 80
+   },
+   "share": {
+    "outcome": "done",
+    "ms": 78
+   }
+  },
+  "protected/throttled": {
+   "insights": {
+    "outcome": "done",
+    "ms": 51
+   },
+   "search": {
+    "outcome": "done",
+    "ms": 80
+   },
+   "export": {
+    "outcome": "done",
+    "ms": 25
+   },
+   "summary": {
+    "outcome": "done",
+    "ms": 4307
+   },
+   "benchmark": {
+    "outcome": "done",
+    "ms": 795
+   },
+   "share": {
+    "outcome": "done",
+    "ms": 792
+   }
+  },
+  "protected/offline": {
+   "insights": {
+    "outcome": "done",
+    "ms": 53
+   },
+   "search": {
+    "outcome": "done",
+    "ms": 78
+   },
+   "export": {
+    "outcome": "done",
+    "ms": 30
+   },
+   "summary": {
+    "outcome": "done",
+    "ms": 79
+   },
+   "share": {
+    "outcome": "after-reconnect",
+    "ms": null
+   },
+   "benchmark": {
+    "outcome": "after-reconnect",
+    "ms": null
+   }
+  },
+  "naive/online": {
+   "insights": {
+    "outcome": "done",
+    "ms": 65
+   },
+   "search": {
+    "outcome": "done",
+    "ms": 63
+   },
+   "export": {
+    "outcome": "done",
+    "ms": 58
+   },
+   "summary": {
+    "outcome": "done",
+    "ms": 42
+   },
+   "benchmark": {
+    "outcome": "done",
+    "ms": 49
+   },
+   "share": {
+    "outcome": "done",
+    "ms": 50
+   }
+  },
+  "naive/throttled": {
+   "insights": {
+    "outcome": "done",
+    "ms": 1403
+   },
+   "search": {
+    "outcome": "done",
+    "ms": 1435
+   },
+   "export": {
+    "outcome": "done",
+    "ms": 1746
+   },
+   "summary": {
+    "outcome": "done",
+    "ms": 1419
+   },
+   "benchmark": {
+    "outcome": "done",
+    "ms": 1406
+   },
+   "share": {
+    "outcome": "done",
+    "ms": 1436
+   }
+  },
+  "naive/offline": {
+   "insights": {
+    "outcome": "failed",
+    "ms": null
+   },
+   "search": {
+    "outcome": "failed",
+    "ms": null
+   },
+   "export": {
+    "outcome": "failed",
+    "ms": null
+   },
+   "summary": {
+    "outcome": "failed",
+    "ms": null
+   },
+   "benchmark": {
+    "outcome": "failed",
+    "ms": null
+   },
+   "share": {
+    "outcome": "failed",
+    "ms": null
+   }
+  }
+ },
+ "summary": {
+  "protected/online": {
+   "worked": 6,
+   "waitedThenWorked": 0,
+   "failed": 0,
+   "of": 6
+  },
+  "protected/throttled": {
+   "worked": 6,
+   "waitedThenWorked": 0,
+   "failed": 0,
+   "of": 6
+  },
+  "protected/offline": {
+   "worked": 4,
+   "waitedThenWorked": 2,
+   "failed": 0,
+   "of": 6
+  },
+  "naive/online": {
+   "worked": 6,
+   "waitedThenWorked": 0,
+   "failed": 0,
+   "of": 6
+  },
+  "naive/throttled": {
+   "worked": 6,
+   "waitedThenWorked": 0,
+   "failed": 0,
+   "of": 6
+  },
+  "naive/offline": {
+   "worked": 0,
+   "waitedThenWorked": 0,
+   "failed": 6,
+   "of": 6
+  }
+ }
+}

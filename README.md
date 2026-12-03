@@ -2,6 +2,8 @@
 
 # DataShadow
 
+**Live: <https://datashadow.sumanbiswas.in>**
+
 A personal finance vault where **your sensitive data stays in the browser**. The
 server only ever receives the least it needs, and a live Privacy Inspector shows
 exactly what left and why.
@@ -102,6 +104,11 @@ guessing is 0.05%):
 
 Dropping the obvious id fields is not enough, and masking identifiers is not
 enough. Generalising amounts is what breaks the salary fingerprint.
+
+With the connection switched off, the protected build finishes 4 of 6 operations
+straight away and 2 more (benchmark, share) when the connection returns; the naive
+build finishes 0 of 6. On a throttled 400 kbps link both finish all six. Details and
+the method are in [eval/README.md](eval/README.md) and `eval/results/resilience.json`.
 
 Noise cannot make an uploaded spending vector both private and useful: at an
 epsilon where the percentile answer is off by 6 points, an attacker who knows your

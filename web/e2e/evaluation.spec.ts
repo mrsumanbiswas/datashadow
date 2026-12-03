@@ -88,3 +88,32 @@ test('importing a statement uses the model, and catches a name and an employer t
   expect(flagged).not.toContain('ZOMATO');
   expect(calls).toEqual([]);
 });
+
+test('resilience, detection quality and utility are shown exactly as the result files say', async ({ page }) => {
+  const read = (f: string) => JSON.parse(readFileSync(join(here, '../../eval/results', f), 'utf8'));
+  const res = read('resilience.json');
+  const names = read('names.json')['realistic-3'];
+  const curve = read('curve.json');
+
+  await page.goto('/');
+  await page.click('.side__item:has-text("Evaluation")');
+  await expect(page.locator('h1')).toContainText('Measured, not claimed');
+  const text = await page.locator('.main').innerText();
+
+  // Resilience: the sentence, the memory line and the table agree with the file.
+  const off = res.summary['protected/offline'];
+  expect(text).toContain(`Protected finished ${off.worked} of 6 offline straight away and ${off.waitedThenWorked} more on reconnect; naive finished ${res.summary['naive/offline'].worked} of 6.`);
+  expect(text).toContain(`${res.memory.beforeMB} MB to ${res.memory.afterMB} MB`);
+  const row = page.locator('tr', { hasText: 'Share with accountant' }).first();
+  await expect(row).toContainText('waits, then runs');
+  await expect(row).toContainText('fails');
+
+  // Detection: the model row carries the F1 worked out from the same file.
+  const p = names.model.PERSON;
+  const f1 = (2 * p.precision * p.recall) / (p.precision + p.recall);
+  await expect(page.locator('tr', { hasText: 'Network plus word rules' })).toContainText(`${p.precision.toFixed(2)} / ${p.recall.toFixed(2)} / ${f1.toFixed(2)}`);
+  await expect(page.locator('tr', { hasText: 'Network alone' })).toContainText(`${names.raw_network.cleanQuiet} of ${names.raw_network.cleanTotal}`);
+
+  // Utility: one row per epsilon in the curve.
+  for (const r of curve.rows) await expect(page.locator('tr', { hasText: `${(r.attackerTop1 * 100).toFixed(1)}%` }).first()).toBeVisible();
+});

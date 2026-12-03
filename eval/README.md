@@ -178,3 +178,16 @@ with clip bounds set at the 95th percentile of transaction size.
 - Results are deterministic: re-running gives the same numbers.
 
 The raw output is in `eval/results/ladder.json`.
+
+## Resilience: slow and missing connections
+
+`npx playwright test e2e/resilience.spec.ts` from `web/` (writes `eval/results/resilience.json`)
+
+A fresh browser per run, with the sample data. Each run tries all six operations in order: spending insights (measured as switching into the mode), search, export, monthly summary, peer benchmark, share. Conditions: online; throttled to 400 kbps each way with 400 ms latency; offline (network off, then reconnected, then waiting for anything that queued).
+
+| | Online | Throttled | Offline |
+|---|---|---|---|
+| Protected | 6 of 6 | 6 of 6 | 4 of 6 straight away, 2 more on reconnect, 0 failed |
+| Naive | 6 of 6 | 6 of 6 | 0 of 6 |
+
+Notes. The protected summary under throttling includes a one-time 154 KB download of the on-device model (about 3 s at 400 kbps), so it is slower there than the naive summary. For the protected run the public reference sample used by the share check was already downloaded, as it is after one visit to the Share screen. Memory (JavaScript heap, Chromium): 5.6 MB with the sample loaded, 6.1 MB after all six operations with the model loaded.

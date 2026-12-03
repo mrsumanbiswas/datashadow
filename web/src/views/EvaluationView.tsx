@@ -9,6 +9,7 @@ import curveJson from '../../../eval/results/curve.json';
 import ladderJson from '../../../eval/results/ladder.json';
 import namesJson from '../../../shared/names-eval-cases.json';
 import namesResults from '../../../eval/results/names.json';
+import resilienceJson from '../../../eval/results/resilience.json';
 import taggerJson from '../../../eval/results/tagger.json';
 import leakNaive from '../../../eval/results/leak-naive.json';
 import leakProtected from '../../../eval/results/leak-protected.json';
@@ -33,6 +34,36 @@ interface TrainSet { model_int8: { P: { recall: number }; G: { recall: number } 
 const training = taggerJson as unknown as { parameters: number; sets: Record<string, TrainSet> };
 const TRAIN_ROWS: [string, string][] = [
   ['val', 'Unseen names, familiar layouts'], ['test_formats', 'Unseen names and unseen layouts'], ['test_reserved', "The generator's own common names"],
+];
+
+interface Resilience {
+  throttle: { kbps: number; latencyMs: number };
+  notes: string[];
+  memory: { beforeMB: number; afterMB: number };
+  runs: Record<string, Record<string, { outcome: 'done' | 'after-reconnect' | 'failed'; ms: number | null }>>;
+  summary: Record<string, { worked: number; waitedThenWorked: number; failed: number; of: number }>;
+}
+const resilience = resilienceJson as unknown as Resilience;
+const RES_OPS: [string, string][] = [
+  ['insights', 'Spending insights'], ['search', 'Search records'], ['export', 'Export'], ['summary', 'Monthly summary'], ['benchmark', 'Peer benchmark'], ['share', 'Share with accountant'],
+];
+const RES_COLS: [string, string, string][] = [
+  ['protected/online', 'Protected', 'online'], ['protected/throttled', 'Protected', 'slow'], ['protected/offline', 'Protected', 'offline'],
+  ['naive/online', 'Naive', 'online'], ['naive/throttled', 'Naive', 'slow'], ['naive/offline', 'Naive', 'offline'],
+];
+function resCell(run: string, op: string): { text: string; tone: string } {
+  const r = resilience.runs[run]![op]!;
+  if (r.outcome === 'done') return { text: r.ms! >= 1000 ? `${(r.ms! / 1000).toFixed(1)} s` : `${r.ms} ms`, tone: '' };
+  if (r.outcome === 'after-reconnect') return { text: 'waits, then runs', tone: 'tone-ok' };
+  return { text: 'fails', tone: 'tone-leak' };
+}
+
+interface NameScore { tp: number; fp: number; fn: number; precision: number; recall: number }
+interface NamesRun { PERSON: NameScore; ORG: NameScore; cleanQuiet: number; cleanTotal: number }
+const heldOutSet = (namesResults as unknown as Record<string, { cases: number; people: number; employers: number; raw_network: NamesRun; model: NamesRun; names_list: NamesRun }>)['realistic-3']!;
+const f1 = (x: NameScore) => (x.precision + x.recall === 0 ? 0 : (2 * x.precision * x.recall) / (x.precision + x.recall));
+const HELD_ROWS: [string, NamesRun][] = [
+  ['Names list', heldOutSet.names_list], ['Network alone', heldOutSet.raw_network], ['Network plus word rules (the app)', heldOutSet.model],
 ];
 
 const pct = (v: number, d = 2) => `${(v * 100).toFixed(d)}%`;
@@ -222,6 +253,70 @@ export function EvaluationView() {
         <p className="t-body-sm muted">
           Its limit: names unlike anything it trained on, such as Zygmunt or Oluwaseun, are missed. Training names and employers exclude every name and employer the data generator uses, and some layouts and separators are held out entirely.
         </p>
+      </Card>
+
+      <Card>
+        <h2 className="t-heading">When the connection is slow or gone</h2>
+        <p className="t-body-sm muted">
+          A real browser tried all six operations in each condition. Slow is {resilience.throttle.kbps} kbps with {resilience.throttle.latencyMs} ms latency; offline is the network switched off, then reconnected.
+          Protected finished {resilience.summary['protected/offline']!.worked} of 6 offline straight away and {resilience.summary['protected/offline']!.waitedThenWorked} more on reconnect; naive finished {resilience.summary['naive/offline']!.worked} of 6.
+        </p>
+        <div className="table-scroll"><table className="data">
+          <thead>
+            <tr><th rowSpan={2}>Operation</th><th colSpan={3}>Protected</th><th colSpan={3}>Naive</th></tr>
+            <tr>{RES_COLS.map(([k, , c]) => <th key={k}>{c}</th>)}</tr>
+          </thead>
+          <tbody>
+            {RES_OPS.map(([op, label]) => (
+              <tr key={op}>
+                <td>{label}</td>
+                {RES_COLS.map(([k]) => { const c = resCell(k, op); return <td key={k} className={`t-mono-sm ${c.tone}`}>{c.text}</td>; })}
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+        <p className="t-body-sm muted">
+          Memory: the JavaScript heap goes from {resilience.memory.beforeMB} MB to {resilience.memory.afterMB} MB with the model loaded and every operation run. {resilience.notes.join(' ')}
+        </p>
+      </Card>
+
+      <Card>
+        <h2 className="t-heading">Detection quality on narrations it was never tuned for</h2>
+        <p className="t-body-sm muted">
+          {heldOutSet.cases} hand-written lines from several banks, with {heldOutSet.people} people and {heldOutSet.employers} employers in them. The rest are ordinary lines (merchants, bills, fees) that should be left alone. Scored once, after the rules were written.
+        </p>
+        <div className="table-scroll"><table className="data">
+          <thead><tr><th>Method</th><th>People P / R / F1</th><th>Employers P / R / F1</th><th>Ordinary lines left alone</th></tr></thead>
+          <tbody>
+            {HELD_ROWS.map(([label, r]) => (
+              <tr key={label}>
+                <td>{label}</td>
+                <td className="t-mono-sm">{r.PERSON.precision.toFixed(2)} / {r.PERSON.recall.toFixed(2)} / {f1(r.PERSON).toFixed(2)}</td>
+                <td className="t-mono-sm">{r.ORG.precision.toFixed(2)} / {r.ORG.recall.toFixed(2)} / {f1(r.ORG).toFixed(2)}</td>
+                <td className="t-mono-sm">{r.cleanQuiet} of {r.cleanTotal}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+        <p className="t-body-sm muted">The network alone flags ordinary words as names; the word rules are what make it usable. Employers score well partly because they are only reported on salary lines.</p>
+      </Card>
+
+      <Card>
+        <h2 className="t-heading">Accuracy lost to noise, and what an attacker gains</h2>
+        <p className="t-body-sm muted">The same experiment as the chart above, as numbers. A noised spending vector would have to give up this much accuracy to hold the attacker down.</p>
+        <div className="table-scroll"><table className="data">
+          <thead><tr><th>Epsilon</th><th>Monthly total error</th><th>Percentile error</th><th>Attacker re-links</th></tr></thead>
+          <tbody>
+            {curve.rows.map((r) => (
+              <tr key={String(r.epsilon)}>
+                <td className="t-mono-sm">{String(r.epsilon)}</td>
+                <td className="t-mono-sm">{pct(r.monthlyTotalRelativeError, 0)}</td>
+                <td className="t-mono-sm">{r.percentileErrorPoints.toFixed(1)} points</td>
+                <td className="t-mono-sm">{pct(r.attackerTop1, 1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
       </Card>
 
       <Card>
