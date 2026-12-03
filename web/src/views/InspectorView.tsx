@@ -3,16 +3,25 @@ import { scanPayload } from '@shared/leak.ts';
 import type { FieldAction } from '@shared/policy.ts';
 import { FIELDS, OPERATIONS } from '@shared/registry.ts';
 import type { Decision, Person } from '@shared/types.ts';
-import { Card, ClassTag, DecisionChip, Verdict, type VerdictKind } from '../components/ui.tsx';
+import type { OperationId } from '@shared/registry.ts';
+import { Button, Card, ClassTag, DecisionChip, Verdict, type VerdictKind } from '../components/ui.tsx';
 import { kb } from '../lib/format.ts';
 import { naiveBody } from '../ops/naive.ts';
-import { setMode } from '../state/actions.ts';
+import { runOperation, setMode } from '../state/actions.ts';
 import { useStore, type OutboundRecord } from '../state/store.ts';
 
 const PROFILE_ROWS: (keyof Person)[] = [
   'full_name', 'aadhaar', 'pan', 'phone', 'upi', 'card', 'dob', 'pin', 'employer', 'monthly_income',
 ];
 const MAX_LINES = 46;
+
+/** Actions that can be run from here, to put something in front of the Inspector. */
+const TRY: OperationId[] = ['insights', 'summary', 'benchmark'];
+
+const KIND_LABEL: Record<string, string> = {
+  PERSON: 'Names', ORG: 'Employers', UPI_ID: 'UPI IDs', PHONE: 'Mobile numbers', PAN: 'PAN', AADHAAR: 'Aadhaar',
+  CARD: 'Card numbers', EMAIL: 'Emails', ACCOUNT: 'Account numbers',
+};
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -42,8 +51,10 @@ const ACTION: Record<FieldAction, { label: string; kind: VerdictKind }> = {
   encrypt: { label: 'ENCRYPTED', kind: 'ok' },
 };
 
-function actionChip(action: FieldAction, decision: Decision | undefined) {
+function actionChip(action: FieldAction, decision: Decision | undefined, nonSensitive = false) {
   if (action === 'keep' && decision === 'LOCAL') return <Verdict kind="ok">STAYS HERE</Verdict>;
+  // A field that was never sensitive (a category name) is not a leak when it is sent.
+  if (action === 'keep' && nonSensitive) return <Verdict kind="none">SENT · NOT SENSITIVE</Verdict>;
   const a = ACTION[action];
   return <Verdict kind={a.kind}>{a.label}</Verdict>;
 }
@@ -76,7 +87,20 @@ export function InspectorView() {
   const mode = useStore((s) => s.mode);
   const budget = useStore((s) => s.budget);
 
+  const busy = useStore((s) => s.busy);
   const last: OutboundRecord | undefined = outbound[outbound.length - 1];
+  // What the statement itself contains, counted once per vault: a statement can have a million rows.
+  const found = useMemo(() => {
+    const out = new Map<string, { n: number; example: string }>();
+    if (!vault) return out;
+    for (const t of vault.transactions) {
+      for (const s of t.spans) {
+        const e = out.get(s.label);
+        if (e) e.n++; else out.set(s.label, { n: 1, example: t.narration.slice(s.start, s.end) });
+      }
+    }
+    return out;
+  }, [vault]);
   const entry = last?.sent ? serverEntries[serverEntries.length - 1] : undefined;
   const values = useMemo(() => sensitive.map((v) => v.value), [sensitive]);
 
@@ -125,9 +149,32 @@ export function InspectorView() {
         </div>
       </header>
 
+      <div className="runbar">
+        <span className="t-label">Try an action</span>
+        {TRY.map((op) => (
+          <Button key={op} onClick={() => void runOperation(op)} disabled={!!busy[op]}>{busy[op] ? 'Working…' : OPERATIONS[op].label}</Button>
+        ))}
+        <span className="t-body-sm muted">Each one shows up below: what the policy decided, and what the server received, if anything.</span>
+      </div>
+
       <div className="panels">
         <Panel title="On your device" sub={vault.source === 'imported' ? `Your record from ${vault.fileName ?? 'your statement'}. Never needs to leave.` : 'A made-up sample person, shown until you import your own statement.'}>
-          {PROFILE_ROWS.map((k) => {
+          {ownData && (
+            <>
+              <p className="t-body-sm muted">
+                {[...found.values()].reduce((n, e) => n + e.n, 0).toLocaleString('en-IN')} sensitive items found in {vault.transactions.length.toLocaleString('en-IN')} transactions. These are what the app protects.
+              </p>
+              {[...found].sort((x, y) => y[1].n - x[1].n).map(([kind, e]) => (
+                <div key={kind} className="frow">
+                  <span className="t-mono-sm faint frow__key">{KIND_LABEL[kind] ?? kind}</span>
+                  <span className="t-mono frow__val">{e.n.toLocaleString('en-IN')} <span className="faint">· e.g. {e.example}</span></span>
+                  <ClassTag cls="direct_identifier" />
+                </div>
+              ))}
+              {found.size === 0 && <p className="t-body-sm muted">Nothing sensitive was found in the narrations.</p>}
+            </>
+          )}
+          {PROFILE_ROWS.filter((k) => !ownData || (person[k] !== '' && person[k] !== 0)).map((k) => {
             const f = FIELDS[`profile.${k}`]!;
             return (
               <div key={k} className="frow">
@@ -150,7 +197,7 @@ export function InspectorView() {
               <div key={id} className="frow">
                 <span className="t-mono-sm faint frow__key">{FIELDS[id]?.label ?? id}</span>
                 <span className="t-mono frow__val faint">{id.split('.')[1]}</span>
-                {actionChip(action, last.decision)}
+                {actionChip(action, last.decision, FIELDS[id]?.class === 'non_sensitive')}
               </div>
             ))}
             {last.epsilon !== undefined && <p className="t-body-sm muted">Privacy budget spent by this release: ε {last.epsilon}.</p>}
@@ -177,7 +224,9 @@ export function InspectorView() {
           sub={entry ? `${entry.method} ${entry.path} · ${kb(entry.bytes)}` : last && !last.sent ? 'Nothing was sent for this action.' : 'Waiting for the server debug stream.'}
           dark
         >
-          <pre className="code t-mono">{entry ? highlight(serverText, values) : '—'}</pre>
+          <pre className="code t-mono">{entry ? highlight(serverText, values) : last && !last.sent
+            ? '// no request was made.\n// the server saw 0 bytes for this action,\n// because it was worked out here.\n//\n// try Monthly summary above to see a\n// request that does leave, with the\n// names and numbers masked.'
+            : '—'}</pre>
           <p className="code__foot t-mono-sm">
             {entry
               ? `// firewall: ${entry.verdict === 'ACCEPTED' ? '0 identifier matches' : entry.verdict === 'NO_FIREWALL' ? 'none (naive endpoint)' : `refused (${entry.findings?.join(', ')})`}\n// verdict: ${entry.verdict}`
@@ -193,6 +242,30 @@ export function InspectorView() {
         <Stat label="Added latency (p95)" value={`${latency.toFixed(1)} ms`} note={isProtected ? 'masking and noising, measured in the browser' : 'time to build the request'} />
         <Stat label="Privacy budget" value={`${budget.spent} / ${budget.limit}`} note="epsilon released; repeats are served from cache" />
       </div>
+
+      {outbound.length > 0 && (
+        <Card className="log">
+          <h2 className="t-heading">This session, action by action</h2>
+          <div className="table-scroll">
+            <table className="data">
+              <thead><tr><th>Time</th><th>Action</th><th>Decision</th><th>Where it ran</th><th>Sent</th><th>Sensitive bytes</th></tr></thead>
+              <tbody>
+                {[...outbound].reverse().slice(0, 15).map((r) => (
+                  <tr key={r.id}>
+                    <td className="t-mono-sm">{new Date(r.at).toLocaleTimeString('en-IN', { hour12: false })}</td>
+                    <td>{OPERATIONS[r.op].label}</td>
+                    <td>{r.mode === 'naive' ? <span className="chip chip--leak">NAIVE</span> : r.decision ? <DecisionChip decision={r.decision} /> : '—'}</td>
+                    <td className="t-mono-sm">{r.path}</td>
+                    <td className="t-mono-sm">{r.sent ? kb(r.bytes) : 'nothing'}</td>
+                    <td className={`t-mono-sm ${r.leak.bytes > 0 ? 'tone-leak' : 'tone-ok'}`}>{r.leak.bytes.toLocaleString('en-IN')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {outbound.length > 15 && <p className="t-body-sm muted">The latest 15 of {outbound.length}.</p>}
+        </Card>
+      )}
 
       {isProtected && last && naiveWould && (
         <div className="strip strip--leak strip--col">

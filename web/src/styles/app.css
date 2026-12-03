@@ -301,3 +301,6 @@ h1, h2, p { margin: 0; }
 .progress__bar > span { display: block; height: 100%; background: var(--ds-ink); transition: width 0.12s linear; }
 .progress__foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .savebar { padding: 6px 0; }
+
+.runbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--ds-line); }
+.log { gap: 12px; }
