@@ -65,6 +65,22 @@ class StatementTests(unittest.TestCase):
             self.assertEqual(len(r[2]), 16)          # 16-digit reference, like a real export
             self.assertTrue((r[4] == "") != (r[5] == ""))  # exactly one of debit/credit
 
+    def test_every_layout_has_the_same_transactions(self):
+        from gen import statement
+        demo = os.path.join(os.path.dirname(__file__), "..", "..", "web", "public", "demo", "suman.json")
+        built = {l: statement.build(demo, 12, layout=l) for l in statement.LAYOUTS}
+        self.assertEqual({len(b["rows"]) for b in built.values()}, {305})
+        self.assertEqual(built["hdfc"]["header"][0], "Date")
+        self.assertEqual(built["sbi"]["header"][0], "Txn Date")
+        self.assertEqual(built["axis"]["header"][4], "DR/CR")
+        for r in built["axis"]["rows"]:
+            self.assertIn(r[4], ("DR", "CR"))
+        for r in built["sbi"]["rows"]:
+            self.assertTrue((r[4] == "") != (r[5] == ""))   # one of debit and credit
+            self.assertRegex(r[3], r"^4\d{11}$")           # never shaped like a mobile number
+        with self.assertRaises(ValueError):
+            statement.build(demo, 3, layout="nope")
+
     def test_indian_digit_grouping(self):
         from gen import statement
         self.assertEqual(statement.inr(1234567.5), "12,34,567.50")
