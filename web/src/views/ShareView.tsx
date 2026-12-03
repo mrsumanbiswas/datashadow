@@ -209,7 +209,7 @@ function ShareProtected() {
 {draft.withheld.length > 0 ? `\n\n// withheld: ${draft.withheld.join(', ')}` : ''}
 {k !== null ? `\n// k-anonymity: ${k} ${k < required ? '<' : '≥'} ${required}${blocked ? '  HELD BACK' : ''}` : ''}
           </pre>
-          {draft.generalised.totals && (
+          {(draft.generalised.totals || draft.exact.Transactions) && (
             <div className="lifetime">
               <span className="t-label">Months shared</span>
               <div className="seg seg--small" role="group" aria-label="Months shared">
@@ -217,7 +217,7 @@ function ShareProtected() {
                   <button key={c.months} type="button" className={`seg__btn ${share.months === c.months ? 'is-on' : ''}`} aria-pressed={share.months === c.months} onClick={() => setMonths(c.months)}>{c.label}</button>
                 ))}
               </div>
-              <span className="t-body-sm preview__note">{draft.generalised.totals.length} of {monthsHeld} in your vault</span>
+              <span className="t-body-sm preview__note">{(draft.generalised.totals?.length ?? draft.exact.Transactions!.split('\n').length)} of {monthsHeld} in your vault</span>
             </div>
           )}
           <div className="lifetime">

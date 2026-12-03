@@ -204,6 +204,13 @@ test('amounts can be shared exactly, but only encrypted: the server holds nothin
   await page.click('.shrow:has-text("Transactions") button:has-text("Exact")');
   await expect(page.locator('[role="note"]')).toContainText('Exact amounts are encrypted');
 
+  // The sender still chooses how many months, for exact figures as for bands.
+  await expect(page.locator('[aria-label="Months shared"]')).toBeVisible();
+  await page.click('[aria-label="Months shared"] button:has-text("3")');
+  await expect(page.locator('.preview')).toContainText('3 of 12 in your vault');
+  await page.click('[aria-label="Months shared"] button:has-text("12")');
+  await expect(page.locator('.preview')).toContainText('12 of 12 in your vault');
+
   // What the server will be able to read has no figures, only ciphertext.
   const preview = await page.locator('.preview .code').innerText();
   expect(preview).toContain('ciphertext');
