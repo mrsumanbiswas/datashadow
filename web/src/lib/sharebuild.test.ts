@@ -45,7 +45,8 @@ describe('what a share contains', () => {
   });
   it('lets the user pick only sensible choices for each row', () => {
     expect(SHARE_ROWS.find((r) => r.id === 'name')!.choices).not.toContain('generalised');
-    expect(SHARE_ROWS.find((r) => r.id === 'txns')!.choices).not.toContain('exact');
+    // Real amounts may be shared, but only ever encrypted: the policy turns an exact choice into encryption.
+    expect(SHARE_ROWS.find((r) => r.id === 'txns')!.choices).toEqual(['exact', 'generalised', 'withheld']);
   });
 });
 
@@ -237,5 +238,44 @@ describe('how many months a share carries', () => {
   it('starts the app at a year', () => {
     const ev = evaluateShare(years, { share: freshShare(), level: 'balanced', online: true, budget: { spent: 0, limit: 20 }, reference: table });
     expect(ev.draft.generalised.totals).toHaveLength(12);
+  });
+});
+
+describe('sharing the transactions exactly', () => {
+  const tx = (date: string, amount: number) => ({ id: date + amount, person_id: 'me', date, amount, category: 'Shopping', channel: 'UPI', narration: 'X', spans: [] });
+  const v = { ...vault, transactions: [tx('2026-10-05', -12_345.5), tx('2026-10-06', 90_000), tx('2026-11-05', -2_00_00_000.25), tx('2026-11-06', 5_00_00_000)] };
+  const exact = settings({ choices: { ...DEFAULT_CHOICES, txns: 'exact' }, months: 12 });
+
+  it('puts the real figures in the encrypted part and none in the clear', () => {
+    const d = draftShare(v, exact);
+    expect(d.generalised.totals).toBeUndefined();
+    expect(d.exact.Transactions).toBe(
+      '2026-10: spent ₹12,345.50, received ₹90,000.00, 2 payments\n2026-11: spent ₹2,00,00,000.25, received ₹5,00,00,000.00, 2 payments',
+    );
+    expect(JSON.stringify(d.generalised)).not.toMatch(/\d{5,}/);
+  });
+  it('maps to encryption in the policy, so it cannot go any other way', () => {
+    const outcome = decide({ op: 'share', online: true, level: 'balanced', budget: { spent: 0, limit: 20 }, consent: consentFor(exact.choices), acceptRisk: true });
+    expect(outcome.actions['txn.amount']).toBe('encrypt');
+    expect(outcome.actions['txn.category']).toBe('encrypt');
+  });
+  it('is readable by the recipient with the key, and by nobody else', async () => {
+    const d = draftShare(v, exact);
+    const sealed = await sealShare(d);
+    expect(sealed.request.ciphertext).toMatch(/^[a-p]+$/);
+    expect(JSON.stringify(sealed.request)).not.toMatch(/2,00,00,000|12,345|90,000/);
+    const back = await openShare(sealed.request, sealed.keyLetters!);
+    expect(back.Transactions).toBe(d.exact.Transactions);
+    await expect(openShare(sealed.request, 'a'.repeat(64))).rejects.toThrow();
+  });
+  it('follows how many months were asked for', () => {
+    const one = draftShare(v, settings({ choices: { ...DEFAULT_CHOICES, txns: 'exact' }, months: 1 }));
+    expect(one.exact.Transactions!.split('\n')).toHaveLength(1);
+    expect(one.exact.Transactions).toContain('2026-11');
+  });
+  it('stays banded when the choice is generalised', () => {
+    const d = draftShare(v, settings({ months: 12 }));
+    expect(d.exact.Transactions).toBeUndefined();
+    expect(d.generalised.totals).toHaveLength(2);
   });
 });

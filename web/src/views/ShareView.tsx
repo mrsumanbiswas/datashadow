@@ -193,6 +193,11 @@ function ShareProtected() {
             );
           })}
           <p className="t-body-sm muted">Aadhaar and mobile are withheld by default. PAN is shared exactly because filing needs it.</p>
+          {share.choices.txns === 'exact' && (
+            <p className="t-body-sm notice" role="note">
+              Exact amounts are encrypted on this device for your accountant. The server cannot read them, and the key is only in the link.
+            </p>
+          )}
         </Card>
 
         <Card className="preview">

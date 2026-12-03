@@ -75,7 +75,7 @@ a public reference sample match the generalised details and holds the share back
 if too few do, offering to widen the income band, shorten the PIN prefix or use a
 birth decade.
 
-**What a share carries.** Each month's spending and receipts as bands that widen with the amount (so ₹15 crore a month reads `10Cr-25Cr`, not a single top band). The sender picks how many of the latest months go: 3, 6, 12, 36 or all, with 12 as the starting point.
+**What a share carries.** Each month's spending and receipts as bands that widen with the amount (so ₹15 crore a month reads `10Cr-25Cr`, not a single top band). The sender picks how many of the latest months go: 3, 6, 12, 36 or all, with 12 as the starting point. The real figures can go too, if the sender chooses Exact for transactions: they travel only inside the encrypted part, so the server holds nothing it can read and only the link opens it.
 
 **Ending a share.** The sender chooses how long the link works. The server deletes the encrypted
 copy when that time is up, and the sender can end it sooner with "Stop sharing now". Only the

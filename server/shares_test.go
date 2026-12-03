@@ -327,6 +327,14 @@ func TestTotalsMayBeInCroresAndCarryWhatWasReceived(t *testing.T) {
 	}
 }
 
+func TestExactFiguresForYearsFitInTheEncryptedPart(t *testing.T) {
+	srv, _ := newTestServer(t)
+	body := `{"generalised":{},"ciphertext":"` + strings.Repeat("abcdefgh", 4000) + `","iv":"abcdefghijklmnopabcdefgh"}`
+	if code, out := post(t, srv.URL+"/v1/derived/share", sessionA, body); code != http.StatusOK {
+		t.Fatalf("32,000 letters of ciphertext: status %d: %s", code, out)
+	}
+}
+
 func TestALongHistoryOfMonthsIsAccepted(t *testing.T) {
 	srv, _ := newTestServer(t)
 	var parts []string

@@ -304,3 +304,5 @@ h1, h2, p { margin: 0; }
 
 .runbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--ds-line); }
 .log { gap: 12px; }
+.frow__val--lines { white-space: pre-line; }
+.frow:has(.frow__val--lines) { align-items: flex-start; }

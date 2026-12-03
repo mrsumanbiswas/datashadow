@@ -60,7 +60,7 @@ export function ReportView({ id, keyLetters }: { id: string; keyLetters: string 
             <h2 className="t-heading">Exact details</h2>
             {Object.keys(state.exact).length === 0 && <p className="t-body muted">None were shared exactly.</p>}
             {Object.entries(state.exact).map(([k, v]) => (
-              <div key={k} className="frow"><span className="t-mono-sm faint frow__key">{k}</span><span className="t-mono frow__val">{v}</span></div>
+              <div key={k} className="frow"><span className="t-mono-sm faint frow__key">{k}</span><span className="t-mono frow__val frow__val--lines">{v}</span></div>
             ))}
           </Card>
           <Card>

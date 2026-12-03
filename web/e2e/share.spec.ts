@@ -197,3 +197,35 @@ test('a share carries as many months as the sender chooses, and says how many th
   const sent = JSON.parse(t.posts[0]!.body) as { generalised: { totals: unknown[] } };
   expect(sent.generalised.totals).toHaveLength(6);
 });
+
+test('amounts can be shared exactly, but only encrypted: the server holds nothing readable and the accountant sees the real figures', async ({ page, browser }) => {
+  const t = traffic(page);
+  await openShare(page);
+  await page.click('.shrow:has-text("Transactions") button:has-text("Exact")');
+  await expect(page.locator('[role="note"]')).toContainText('Exact amounts are encrypted');
+
+  // What the server will be able to read has no figures, only ciphertext.
+  const preview = await page.locator('.preview .code').innerText();
+  expect(preview).toContain('ciphertext');
+  expect(preview).not.toContain('"totals"');
+  expect(preview).toContain('Transactions');
+
+  await page.click('button:has-text("Share report")');
+  await expect(page.locator('.shared')).toContainText('Report shared');
+  const body = t.posts.find((p) => p.path === '/v1/derived/share')!.body;
+  expect(body).not.toMatch(/₹|spent|received|payments/);
+  expect(scanPayload(body, sensitive)).toEqual({ hits: [], bytes: 0 });
+
+  const link = await page.locator('input[aria-label="Report link"]').inputValue();
+  const id = /#\/report\/([a-p]{32})\//.exec(link)![1]!;
+  const stored = await (await page.request.get(`${API}/v1/public/share/${id}`)).text();
+  expect(stored).not.toMatch(/₹|spent|received|payments/);
+
+  // With the link, the accountant reads the real amounts, month by month.
+  const accountant = await (await browser.newContext()).newPage();
+  await accountant.goto(link);
+  await expect(accountant.locator('.report')).toContainText('Transactions');
+  const text = await accountant.locator('.report').innerText();
+  expect(text).toMatch(/2026-11: spent ₹[\d,]+\.\d{2}, received ₹[\d,]+\.\d{2}, \d+ payments/);
+  expect(text.match(/\d{4}-\d{2}: spent/g)!.length).toBe(12);
+});

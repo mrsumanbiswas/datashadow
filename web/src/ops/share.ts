@@ -27,7 +27,7 @@ export const SHARE_ROWS: ShareRow[] = [
   { id: 'dob', label: 'Date of birth', choices: ['exact', 'generalised', 'withheld'], fields: ['profile.dob'] },
   { id: 'pin', label: 'PIN code', choices: ['exact', 'generalised', 'withheld'], fields: ['profile.pin'] },
   { id: 'income', label: 'Monthly income', choices: ['exact', 'generalised', 'withheld'], fields: ['profile.monthly_income'] },
-  { id: 'txns', label: 'Transactions', choices: ['generalised', 'withheld'], fields: ['txn.date', 'txn.amount', 'txn.category'] },
+  { id: 'txns', label: 'Transactions', choices: ['exact', 'generalised', 'withheld'], fields: ['txn.date', 'txn.amount', 'txn.category'] },
 ];
 
 export type Choices = Record<string, Disclosure>;
@@ -115,6 +115,24 @@ export function profileValue(p: Person, id: string): string {
   }
 }
 
+const rupeesExact = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Each month's real figures, as text for the encrypted part of a share. */
+function exactMonthly(txns: Txn[], months: number): string {
+  const by = new Map<string, { spent: number; received: number; n: number }>();
+  for (const t of txns) {
+    const m = monthOf(t.date);
+    const e = by.get(m) ?? { spent: 0, received: 0, n: 0 };
+    if (t.amount < 0) e.spent += -t.amount; else e.received += t.amount;
+    e.n++;
+    by.set(m, e);
+  }
+  const all = [...by.keys()].sort();
+  return (months > 0 ? all.slice(-months) : all)
+    .map((m) => { const e = by.get(m)!; return `${m}: spent ${rupeesExact(e.spent)}, received ${rupeesExact(e.received)}, ${e.n.toLocaleString('en-IN')} payments`; })
+    .join('\n');
+}
+
 export function draftShare(vault: DemoVault, s: ShareSettings): ShareDraft {
   const p = vault.person;
   const draft: ShareDraft = { generalised: {}, exact: {}, combo: {}, withheld: [] };
@@ -126,7 +144,7 @@ export function draftShare(vault: DemoVault, s: ShareSettings): ShareDraft {
     const choice = profileValue(p, row.id) === '' ? 'withheld' : (s.choices[row.id] ?? 'withheld');
     if (choice === 'withheld') {
       draft.withheld.push(row.label);
-    } else if (choice === 'exact') {
+    } else if (choice === 'exact' && row.id !== 'txns') {
       draft.exact[row.label] = exactValue[row.id]!;
     } else if (row.id === 'dob') {
       draft.generalised.dob_band = generaliseDob(p.dob, s.level.dob);
@@ -137,6 +155,8 @@ export function draftShare(vault: DemoVault, s: ShareSettings): ShareDraft {
     } else if (row.id === 'income') {
       draft.generalised.income_band = incomeBandLabel(p.monthly_income, s.incomeWidth);
       draft.combo.incomeWidth = s.incomeWidth;
+    } else if (row.id === 'txns' && choice === 'exact') {
+      draft.exact[row.label] = exactMonthly(vault.transactions, s.months ?? DEFAULT_MONTHS);
     } else if (row.id === 'txns') {
       draft.generalised.totals = monthlyTotals(vault.transactions, s.level.amountBand, s.months ?? DEFAULT_MONTHS);
     }

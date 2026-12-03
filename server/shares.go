@@ -21,7 +21,7 @@ const (
 	// else's out of the store.
 	maxSharesPerOwner = 20
 	defaultShareTTL   = 24 * time.Hour
-	maxCipher         = 4096
+	maxCipher         = 65536 // letters, two per byte: about 32 KB of encrypted text, enough for exact figures for twenty years of months
 	// Twenty years of months. A share may carry as many as the sender chooses; each is only a band.
 	maxMonths = 240
 )
