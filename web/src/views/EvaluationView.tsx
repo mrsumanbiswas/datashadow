@@ -164,14 +164,14 @@ export function EvaluationView() {
         <Card className="detect">
           <h2 className="t-heading">Detection on hand-written narrations</h2>
           <p className="t-body-sm muted">Modelled on real bank lines, not made by the data generator. Names are not covered by the rules.</p>
-          <table className="data">
+          <div className="table-scroll"><table className="data">
             <tbody>
               <tr><td>Expected identifiers found</td><td className="t-mono">{adversarial.foundExpected} of {adversarial.expectedTotal}</td></tr>
               <tr><td>Unexpected detections</td><td className="t-mono">{adversarial.unexpected}</td></tr>
               <tr><td>Clean lines left alone</td><td className="t-mono">{adversarial.cleanQuiet} of {adversarial.cleanTotal}</td></tr>
               <tr><td>Known gaps, still missed</td><td className="t-mono">{adversarial.gapsStillMissed} of {adversarial.gapsTotal}</td></tr>
             </tbody>
-          </table>
+          </table></div>
           <p className="t-body-sm muted">The gaps are listed on purpose: {cases.gaps.map((g) => g.name.toLowerCase()).join('; ')}.</p>
         </Card>
       </div>
@@ -184,7 +184,7 @@ export function EvaluationView() {
         </p>
         <h3 className="t-label muted">Run live here, on 55 hand-written narrations with names the list does not know</h3>
         {live ? (
-          <table className="data live-names">
+          <div className="table-scroll"><table className="data live-names">
             <thead><tr><th></th><th>People found</th><th>Person precision</th><th>Employers found</th><th>Clean lines left alone</th></tr></thead>
             <tbody>
               {([['Names list', live.list], ['On-device model', live.model]] as const).map(([label, r]) => (
@@ -197,12 +197,12 @@ export function EvaluationView() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : (
           <p className="t-body-sm muted">{model.status === 'missing' ? 'The model file was not found, so the names list is used.' : 'Loading the model…'}</p>
         )}
         <h3 className="t-label muted">Recorded at training time, after quantisation, on data it never trained on</h3>
-        <table className="data">
+        <div className="table-scroll"><table className="data">
           <thead><tr><th>Evaluation set</th><th>People found</th><th>Employers found</th><th>Sensitive characters masked</th><th>Ordinary text masked by mistake</th></tr></thead>
           <tbody>
             {TRAIN_ROWS.map(([key, label]) => {
@@ -218,7 +218,7 @@ export function EvaluationView() {
               );
             })}
           </tbody>
-        </table>
+        </table></div>
         <p className="t-body-sm muted">
           Its limit: names unlike anything it trained on, such as Zygmunt or Oluwaseun, are missed. Training names and employers exclude every name and employer the data generator uses, and some layouts and separators are held out entirely.
         </p>
@@ -227,7 +227,7 @@ export function EvaluationView() {
       <Card>
         <h2 className="t-heading">What each operation does, and what happens offline</h2>
         <p className="t-body-sm muted">Computed live by the policy engine, not written down.</p>
-        <table className="data">
+        <div className="table-scroll"><table className="data">
           <thead><tr><th>Operation</th><th>Online</th><th>Offline</th></tr></thead>
           <tbody>
             {OPERATION_LIST.map((op) => {
@@ -242,7 +242,7 @@ export function EvaluationView() {
               );
             })}
           </tbody>
-        </table>
+        </table></div>
       </Card>
 
       <div className="strip">
