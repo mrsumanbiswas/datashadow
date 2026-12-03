@@ -1,4 +1,5 @@
 import { CATEGORIES } from './transform.ts';
+import type { Txn } from './types.ts';
 
 /**
  * Turning a parsed bank statement into transactions. Banks differ in column names, in
@@ -174,3 +175,27 @@ export function toTransactions(rows: string[][], header: Header): ImportResult {
 }
 
 export const KNOWN_CATEGORIES: readonly string[] = [...CATEGORIES, 'Income'];
+
+/**
+ * Puts the transactions of several statements into one list, oldest first. Statements often
+ * overlap (a month in two exports, the same account twice), so a transaction that appears in
+ * more than one list is counted once: for each date, amount and narration the most any single
+ * list has is kept. Two identical payments inside one statement are both kept, because that
+ * is two payments.
+ */
+export function mergeTransactions(lists: Txn[][]): { merged: Txn[]; duplicates: number } {
+  const key = (t: Txn) => `${t.date}|${t.amount.toFixed(2)}|${t.narration}`;
+  const kept = new Map<string, Txn[]>();
+  let total = 0;
+  for (const list of lists) {
+    total += list.length;
+    const group = new Map<string, Txn[]>();
+    for (const t of list) group.set(key(t), [...(group.get(key(t)) ?? []), t]);
+    for (const [k, g] of group) {
+      const have = kept.get(k) ?? [];
+      if (g.length > have.length) kept.set(k, [...have, ...g.slice(have.length)]);
+    }
+  }
+  const merged = [...kept.values()].flat().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return { merged: merged.map((t, i) => ({ ...t, id: `imp-${i}` })), duplicates: total - merged.length };
+}

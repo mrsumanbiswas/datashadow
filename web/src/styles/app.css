@@ -286,3 +286,11 @@ h1, h2, p { margin: 0; }
 .preview .seg__btn:hover:not(:disabled):not(.is-on) { background: #1a1a1d; color: #fff; }
 .preview .seg__btn.is-on { background: var(--ds-on-dark); color: var(--ds-ink); }
 .seg__btn:disabled { cursor: not-allowed; }
+
+.filestrip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filetab { display: inline-flex; border: 1.5px solid var(--ds-ink); background: var(--ds-bg-surface); }
+.filetab.is-on { background: var(--ds-ink); color: var(--ds-on-dark); }
+.filetab__name, .filetab__x { border: 0; background: transparent; color: inherit; padding: 8px 12px; cursor: pointer; font: inherit; }
+.filetab__name { font-weight: 700; }
+.filetab__x { border-left: 1px solid currentColor; padding: 8px 10px; font-size: 16px; line-height: 1; }
+.filetab__name:hover, .filetab__x:hover { background: rgba(127, 127, 127, 0.22); }

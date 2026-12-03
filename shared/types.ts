@@ -59,8 +59,10 @@ export interface DemoVault {
   transactions: Txn[];
   /** 'sample' is the built-in demo vault; 'imported' is the user's own statement, with a blank profile. */
   source?: 'sample' | 'imported';
-  /** The statement the data came from, for the banner. */
+  /** The statement the data came from, for the banner: its name, or how many there were. */
   fileName?: string;
+  /** Every statement that has been added to this vault. */
+  fileNames?: string[];
   /** ISO time the statement was saved on this device. */
   savedAt?: string;
 }

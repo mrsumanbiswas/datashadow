@@ -66,7 +66,7 @@ flowchart LR
 | Peer benchmark | on the device, from **downloaded** public statistics | the cohort data is aggregate and small (about 5 KB), so download beats upload |
 | Monthly summary | hybrid | text is masked, the server writes the sentence around placeholders, exact amounts and names are restored here |
 | Share with an accountant | derived | per-field Exact / Generalised / Withhold, a k-anonymity check, exact fields encrypted in the browser |
-| Import a statement | on the device | CSV read and classified in the browser, nothing uploaded |
+| Import statements | on the device | one or more CSVs read and classified in the browser, nothing uploaded; a transaction that appears in two files is counted once, and later statements can be added to what is already there |
 
 **Sharing.** Exact fields are encrypted with a fresh key. The server stores
 ciphertext it cannot open, and the key lives only in the link's `#` fragment,

@@ -10,14 +10,23 @@ import { freshShare, type ShareState } from '../ops/share.ts';
 
 export type View = 'vault' | 'import' | 'share' | 'inspector' | 'evaluation';
 
-/** A statement that has been read and classified on the device but not yet saved. */
-export interface ImportDraft {
+/** One statement that has been read and classified on the device. */
+export interface FileDraft {
   fileName: string;
   rows: string[][];
   header: Header;
   imported: ImportedRow[];
   skipped: { row: number; reason: string }[];
   classification: Classification;
+}
+
+/** The statements chosen so far, read and classified on the device but not yet saved. */
+export interface ImportDraft {
+  files: FileDraft[];
+  /** Which file the preview shows. */
+  active: number;
+  /** Files that could not be read, and why. The others are still imported. */
+  failed: { fileName: string; message: string }[];
 }
 
 /**

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { detectDelimiter, parseCsv } from '@shared/csv.ts';
-import { categorise, channelOf, findHeader, parseAmount, parseDate, toTransactions } from '@shared/statement.ts';
+import { categorise, channelOf, findHeader, mergeTransactions, parseAmount, parseDate, toTransactions } from '@shared/statement.ts';
+import type { Txn } from '@shared/types.ts';
 
 describe('csv reader', () => {
   it('handles quotes, embedded commas and quotes, and line breaks inside a cell', () => {
@@ -124,5 +125,43 @@ describe('categories and channels', () => {
     expect(channelOf('UPI/A/b@ybl/1')).toBe('UPI');
     expect(channelOf('NEFT KESTREL')).toBe('NEFT');
     expect(channelOf('ZOMATO ORDER')).toBe('BANK');
+  });
+});
+
+describe('merging several statements', () => {
+  const t = (date: string, amount: number, narration: string): Txn => ({ id: 'x', person_id: 'me', date, amount, category: 'Shopping', channel: 'UPI', narration, spans: [] });
+  const a = [t('2026-10-30', -100, 'ZOMATO'), t('2026-11-02', -250, 'SWIGGY'), t('2026-11-05', 5000, 'SALARY')];
+  const b = [t('2026-11-02', -250, 'SWIGGY'), t('2026-11-05', 5000, 'SALARY'), t('2026-11-20', -40, 'AIRTEL')];
+
+  it('puts everything in date order with fresh ids', () => {
+    const { merged } = mergeTransactions([b, a]);
+    expect(merged.map((x) => x.date)).toEqual(['2026-10-30', '2026-11-02', '2026-11-05', '2026-11-20']);
+    expect(new Set(merged.map((x) => x.id)).size).toBe(merged.length);
+  });
+  it('counts a transaction that is in two statements once, and says how many repeated', () => {
+    const { merged, duplicates } = mergeTransactions([a, b]);
+    expect(merged).toHaveLength(4);
+    expect(duplicates).toBe(2);
+  });
+  it('keeps two identical payments inside one statement, because they are two payments', () => {
+    const twice = [t('2026-11-01', -99, 'NETFLIX'), t('2026-11-01', -99, 'NETFLIX')];
+    expect(mergeTransactions([twice]).merged).toHaveLength(2);
+    // Overlapping with a statement that has both: still two, not four.
+    expect(mergeTransactions([twice, twice]).merged).toHaveLength(2);
+    // A second statement that shows only one of them adds nothing.
+    expect(mergeTransactions([twice, [twice[0]!]]).merged).toHaveLength(2);
+    // One statement that shows three means there was a third.
+    expect(mergeTransactions([twice, [...twice, twice[0]!]]).merged).toHaveLength(3);
+  });
+  it('is the same whichever file comes first', () => {
+    const one = mergeTransactions([a, b]).merged.map((x) => `${x.date}${x.narration}`);
+    const two = mergeTransactions([b, a]).merged.map((x) => `${x.date}${x.narration}`);
+    expect(one).toEqual(two);
+  });
+  it('keeps amounts that differ by a paisa apart', () => {
+    expect(mergeTransactions([[t('2026-11-01', -99.0, 'X')], [t('2026-11-01', -99.01, 'X')]]).merged).toHaveLength(2);
+  });
+  it('handles no statements', () => {
+    expect(mergeTransactions([])).toEqual({ merged: [], duplicates: 0 });
   });
 });
