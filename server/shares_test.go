@@ -97,31 +97,169 @@ func TestUnknownAndMalformedShareIDs(t *testing.T) {
 	}
 }
 
-func TestSharesExpire(t *testing.T) {
-	s := newShareStore()
-	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+func fixedClock(s *shareStore) *time.Time {
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
 	s.now = func() time.Time { return now }
-	id := s.put(derivedShare{})
-	if _, ok := s.get(id); !ok {
-		t.Fatal("a fresh share should be readable")
+	return &now
+}
+
+func TestSharesExpireAfterTheLifetimeAskedFor(t *testing.T) {
+	for name, ttl := range map[string]time.Duration{"an hour": time.Hour, "a day": 24 * time.Hour, "a week": 7 * 24 * time.Hour} {
+		s := newShareStore()
+		now := fixedClock(s)
+		id, _, expires, err := s.put(derivedShare{}, ttl, "a")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !expires.Equal(now.Add(ttl)) {
+			t.Fatalf("%s: expires %v", name, expires)
+		}
+		if _, _, ok := s.get(id); !ok {
+			t.Fatalf("%s: a fresh share should be readable", name)
+		}
+		*now = now.Add(ttl - time.Second)
+		if _, _, ok := s.get(id); !ok {
+			t.Fatalf("%s: still readable just before it expires", name)
+		}
+		*now = now.Add(2 * time.Second)
+		if _, _, ok := s.get(id); ok {
+			t.Fatalf("%s: an expired share should be gone", name)
+		}
 	}
-	now = now.Add(shareTTL + time.Second)
-	if _, ok := s.get(id); ok {
-		t.Fatal("an expired share should be gone")
+}
+
+func TestOnlyTheSecretDeletesAShare(t *testing.T) {
+	s := newShareStore()
+	fixedClock(s)
+	id, token, _, _ := s.put(derivedShare{}, time.Hour, "a")
+	if s.remove(id, strings.Repeat("a", 64)) {
+		t.Fatal("a wrong secret must not delete")
+	}
+	if _, _, ok := s.get(id); !ok {
+		t.Fatal("the share should survive a wrong secret")
+	}
+	if !s.remove(id, token) {
+		t.Fatal("the right secret should delete")
+	}
+	if _, _, ok := s.get(id); ok {
+		t.Fatal("a deleted share should be gone")
+	}
+	if s.remove(id, token) {
+		t.Fatal("deleting twice should report nothing to delete")
+	}
+}
+
+func TestTheSecretIsStoredOnlyAsAHash(t *testing.T) {
+	s := newShareStore()
+	_, token, _, _ := s.put(derivedShare{}, time.Hour, "a")
+	for _, it := range s.items {
+		if strings.Contains(string(it.tokenSum[:]), token) {
+			t.Fatal("the secret itself must not be stored")
+		}
+	}
+}
+
+func TestOneNetworkCannotFillTheStore(t *testing.T) {
+	s := newShareStore()
+	now := fixedClock(s)
+	for i := 0; i < maxSharesPerOwner; i++ {
+		if _, _, _, err := s.put(derivedShare{}, time.Hour, "noisy"); err != nil {
+			t.Fatalf("share %d: %v", i, err)
+		}
+	}
+	if _, _, _, err := s.put(derivedShare{}, time.Hour, "noisy"); err != errTooManyShares {
+		t.Fatalf("err = %v, want the cap", err)
+	}
+	if _, _, _, err := s.put(derivedShare{}, time.Hour, "someone else"); err != nil {
+		t.Fatalf("another network should be unaffected: %v", err)
+	}
+	*now = now.Add(2 * time.Hour)
+	if _, _, _, err := s.put(derivedShare{}, time.Hour, "noisy"); err != nil {
+		t.Fatalf("expired shares should free the cap: %v", err)
 	}
 }
 
 func TestOldestShareIsEvictedPastTheCap(t *testing.T) {
 	s := newShareStore()
-	first := s.put(derivedShare{})
+	first, _, _, _ := s.put(derivedShare{}, time.Hour, "first")
 	for i := 0; i < maxShares; i++ {
-		s.put(derivedShare{})
+		if _, _, _, err := s.put(derivedShare{}, time.Hour, "owner-"+newShareID()); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if _, ok := s.get(first); ok {
+	if _, _, ok := s.get(first); ok {
 		t.Fatal("the oldest share should have been evicted")
 	}
 	if len(s.items) != maxShares {
 		t.Fatalf("store holds %d, want %d", len(s.items), maxShares)
+	}
+}
+
+func TestShareLifetimeAndDeleteOverHTTP(t *testing.T) {
+	srv, _ := newTestServer(t)
+	body := strings.Replace(goodShare, `{"generalised"`, `{"ttl_seconds":3600,"generalised"`, 1)
+	code, out := post(t, srv.URL+"/v1/derived/share", sessionA, body)
+	if code != http.StatusOK {
+		t.Fatalf("status %d: %s", code, out)
+	}
+	var res struct {
+		ID, DeleteToken, ExpiresAt string
+	}
+	if err := json.Unmarshal([]byte(strings.NewReplacer(`"id"`, `"ID"`, `"delete_token"`, `"DeleteToken"`, `"expires_at"`, `"ExpiresAt"`).Replace(out)), &res); err != nil {
+		t.Fatal(err)
+	}
+	if !tokenRe.MatchString(res.DeleteToken) {
+		t.Fatalf("token %q", res.DeleteToken)
+	}
+	expires, err := time.Parse(time.RFC3339, res.ExpiresAt)
+	if err != nil || time.Until(expires) > time.Hour+time.Minute || time.Until(expires) < 59*time.Minute {
+		t.Fatalf("expires_at %q (%v)", res.ExpiresAt, err)
+	}
+	_, got, _ := getJSON(t, srv.URL+"/v1/public/share/"+res.ID)
+	if got["expires_at"] != res.ExpiresAt {
+		t.Fatalf("recipient is told %v", got["expires_at"])
+	}
+	if _, leaked := got["delete_token"]; leaked {
+		t.Fatal("the recipient must never see the delete secret")
+	}
+
+	del := func(token string) int {
+		req, _ := http.NewRequest(http.MethodDelete, srv.URL+"/v1/derived/share/"+res.ID, nil)
+		req.Header.Set("X-Delete-Token", token)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if c := del(strings.Repeat("a", 64)); c != http.StatusNotFound {
+		t.Fatalf("wrong secret: %d", c)
+	}
+	if c := del("short"); c != http.StatusBadRequest {
+		t.Fatalf("malformed secret: %d", c)
+	}
+	if c := del(res.DeleteToken); c != http.StatusNoContent {
+		t.Fatalf("right secret: %d", c)
+	}
+	if status, _, _ := getJSON(t, srv.URL+"/v1/public/share/"+res.ID); status != http.StatusNotFound {
+		t.Fatalf("after delete: %d", status)
+	}
+}
+
+func TestOnlyKnownLifetimesAreAccepted(t *testing.T) {
+	srv, _ := newTestServer(t)
+	for _, ttl := range []string{"1", "60", "99999999", "-5"} {
+		body := strings.Replace(goodShare, `{"generalised"`, `{"ttl_seconds":`+ttl+`,"generalised"`, 1)
+		if code, _ := post(t, srv.URL+"/v1/derived/share", sessionA, body); code != http.StatusBadRequest {
+			t.Errorf("ttl %s: status %d", ttl, code)
+		}
+	}
+	for _, ttl := range []string{"3600", "86400", "604800"} {
+		body := strings.Replace(goodShare, `{"generalised"`, `{"ttl_seconds":`+ttl+`,"generalised"`, 1)
+		if code, out := post(t, srv.URL+"/v1/derived/share", sessionA, body); code != http.StatusOK {
+			t.Errorf("ttl %s: status %d %s", ttl, code, out)
+		}
 	}
 }
 

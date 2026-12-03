@@ -2,6 +2,9 @@ package main
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"errors"
 	"net/http"
 	"regexp"
 	"sync"
@@ -14,9 +17,17 @@ import (
 
 const (
 	maxShares = 1000
-	shareTTL  = 24 * time.Hour
-	maxCipher = 4096
+	// One network can hold only a few shares at once, so a single script cannot push everyone
+	// else's out of the store.
+	maxSharesPerOwner = 20
+	defaultShareTTL   = 24 * time.Hour
+	maxCipher         = 4096
 )
+
+// The lifetimes a share may ask for, in seconds: an hour, a day, a week.
+var allowedLifetimes = map[int]bool{3600: true, 86400: true, 604800: true}
+
+var errTooManyShares = errors.New("too many active shares from this network")
 
 var (
 	lettersRe = regexp.MustCompile(`^[a-p]+$`)
@@ -24,6 +35,7 @@ var (
 	pinRe     = regexp.MustCompile(`^\d{2,4}$`)
 	bandRe    = regexp.MustCompile(`^[0-9kL+-]{1,12}$`)
 	shareIDRe = regexp.MustCompile(`^[a-p]{32}$`)
+	tokenRe   = regexp.MustCompile(`^[a-p]{64}$`)
 )
 
 type shareTotal struct {
@@ -74,9 +86,28 @@ func (d *derivedShare) valid() bool {
 	return true
 }
 
+// derivedShareRequest is a share plus how long it should be kept. The lifetime is not part of what
+// the recipient is shown.
+type derivedShareRequest struct {
+	derivedShare
+	TTLSeconds int `json:"ttl_seconds,omitempty"`
+}
+
+func (r derivedShareRequest) lifetime() (time.Duration, bool) {
+	if r.TTLSeconds == 0 {
+		return defaultShareTTL, true
+	}
+	if !allowedLifetimes[r.TTLSeconds] {
+		return 0, false
+	}
+	return time.Duration(r.TTLSeconds) * time.Second, true
+}
+
 type storedShare struct {
 	derivedShare
-	created time.Time
+	expires  time.Time
+	owner    string
+	tokenSum [sha256.Size]byte
 }
 
 type shareStore struct {
@@ -90,10 +121,11 @@ func newShareStore() *shareStore {
 	return &shareStore{now: time.Now, items: map[string]*storedShare{}}
 }
 
-func newShareID() string {
-	b := make([]byte, 16)
+// randomLetters returns n bytes of randomness written as letters a-p, two per byte.
+func randomLetters(n int) string {
+	b := make([]byte, n)
 	_, _ = rand.Read(b)
-	out := make([]byte, 32)
+	out := make([]byte, 2*n)
 	for i, v := range b {
 		out[2*i] = 'a' + v>>4
 		out[2*i+1] = 'a' + v&15
@@ -101,45 +133,105 @@ func newShareID() string {
 	return string(out)
 }
 
-func (s *shareStore) put(d derivedShare) string {
+func newShareID() string { return randomLetters(16) }
+
+// dropExpired removes shares past their time. The caller holds the lock.
+func (s *shareStore) dropExpired() {
+	now := s.now()
+	kept := s.order[:0]
+	for _, id := range s.order {
+		it, ok := s.items[id]
+		if !ok {
+			continue
+		}
+		if now.After(it.expires) {
+			delete(s.items, id)
+			continue
+		}
+		kept = append(kept, id)
+	}
+	s.order = kept
+}
+
+// put stores a share for ttl and returns its id, the secret that alone can delete it (only its
+// hash is kept), and when it expires.
+func (s *shareStore) put(d derivedShare, ttl time.Duration, owner string) (id, token string, expires time.Time, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	id := newShareID()
-	s.items[id] = &storedShare{derivedShare: d, created: s.now()}
+	s.dropExpired()
+	held := 0
+	for _, it := range s.items {
+		if it.owner == owner {
+			held++
+		}
+	}
+	if held >= maxSharesPerOwner {
+		return "", "", time.Time{}, errTooManyShares
+	}
+	id = newShareID()
+	token = randomLetters(32)
+	expires = s.now().Add(ttl)
+	s.items[id] = &storedShare{derivedShare: d, expires: expires, owner: owner, tokenSum: sha256.Sum256([]byte(token))}
 	s.order = append(s.order, id)
 	if len(s.order) > maxShares {
 		delete(s.items, s.order[0])
 		s.order = s.order[1:]
 	}
-	return id
+	return id, token, expires, nil
 }
 
-func (s *shareStore) get(id string) (*derivedShare, bool) {
+func (s *shareStore) get(id string) (*derivedShare, time.Time, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	it, ok := s.items[id]
 	if !ok {
-		return nil, false
+		return nil, time.Time{}, false
 	}
-	if s.now().Sub(it.created) > shareTTL {
+	if s.now().After(it.expires) {
 		delete(s.items, id)
-		return nil, false
+		return nil, time.Time{}, false
 	}
 	d := it.derivedShare
-	return &d, true
+	return &d, it.expires, true
+}
+
+// remove deletes a share, but only for whoever holds its secret.
+func (s *shareStore) remove(id, token string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	it, ok := s.items[id]
+	if !ok || s.now().After(it.expires) {
+		return false
+	}
+	sum := sha256.Sum256([]byte(token))
+	if subtle.ConstantTimeCompare(sum[:], it.tokenSum[:]) != 1 {
+		return false
+	}
+	delete(s.items, id)
+	return true
 }
 
 func registerShares(mux *http.ServeMux, store *shareStore) {
 	mux.HandleFunc("POST /v1/derived/share", func(w http.ResponseWriter, r *http.Request) {
-		var req derivedShare
+		var req derivedShareRequest
 		if !decode(w, r, &req) {
 			return
 		}
-		if !req.valid() {
+		if !req.derivedShare.valid() {
 			badRequest(w, "invalid share")
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]string{"id": store.put(req)})
+		ttl, ok := req.lifetime()
+		if !ok {
+			badRequest(w, "invalid lifetime")
+			return
+		}
+		id, token, expires, err := store.put(req.derivedShare, ttl, clientIP(r))
+		if err != nil {
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "you already have the most shares this network may hold; stop one or wait for it to expire"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"id": id, "delete_token": token, "expires_at": expires.UTC().Format(time.RFC3339)})
 	})
 	mux.HandleFunc("GET /v1/public/share/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
@@ -147,12 +239,27 @@ func registerShares(mux *http.ServeMux, store *shareStore) {
 			badRequest(w, "invalid id")
 			return
 		}
-		d, ok := store.get(id)
+		d, expires, ok := store.get(id)
 		if !ok {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found or expired"})
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
-		writeJSON(w, http.StatusOK, d)
+		writeJSON(w, http.StatusOK, struct {
+			*derivedShare
+			ExpiresAt string `json:"expires_at"`
+		}{d, expires.UTC().Format(time.RFC3339)})
+	})
+	mux.HandleFunc("DELETE /v1/derived/share/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id, token := r.PathValue("id"), r.Header.Get("X-Delete-Token")
+		if !shareIDRe.MatchString(id) || !tokenRe.MatchString(token) {
+			badRequest(w, "invalid id or token")
+			return
+		}
+		if !store.remove(id, token) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found or expired"})
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 }

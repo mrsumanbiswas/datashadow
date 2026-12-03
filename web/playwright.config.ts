@@ -15,6 +15,8 @@ export default defineConfig({
     {
       command: 'go run .',
       cwd: '../server',
+      // One address runs every test, so the per-address limits are lifted here; the limiter has its own Go tests.
+      env: { RATE_PER_MIN: '1000000', RATE_BURST: '1000000', SHARES_PER_HOUR: '100000' },
       url: 'http://127.0.0.1:8080/healthz',
       reuseExistingServer: true,
       timeout: 120_000,
