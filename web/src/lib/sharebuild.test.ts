@@ -6,7 +6,7 @@ import { decide, LEVELS } from '@shared/policy.ts';
 import type { DemoVault } from '@shared/types.ts';
 import referenceJson from '../../../server/reference.json';
 import demo from '../../public/demo/suman.json';
-import { applyWidening, consentFor, DEFAULT_CHOICES, draftShare, evaluateShare, kForDraft, openShare, sealShare, SHARE_ROWS, wideningPlan, type ShareSettings } from '../ops/share.ts';
+import { applyWidening, consentFor, DEFAULT_CHOICES, draftShare, evaluateShare, freshShare, kForDraft, openShare, sealShare, SHARE_ROWS, wideningPlan, type ShareSettings } from '../ops/share.ts';
 
 const vault = demo as DemoVault;
 const table = referenceJson as ReferenceTable;
@@ -114,7 +114,7 @@ describe('sealing and opening', () => {
 
 describe('widening the shared details', () => {
   const ctx = (level: 'strict' | 'balanced' | 'open', steps: number, choices = DEFAULT_CHOICES) =>
-    evaluateShare(vault, { share: { choices, widenSteps: steps, acceptRisk: false }, level, online: true, budget: { spent: 0, limit: 20 }, reference: table });
+    evaluateShare(vault, { share: { ...freshShare(), choices, widenSteps: steps }, level, online: true, budget: { spent: 0, limit: 20 }, reference: table });
 
   it('offers income first, then a shorter PIN prefix, then a birth decade', () => {
     expect(wideningPlan('open', DEFAULT_CHOICES)).toEqual(['income', 'income', 'income', 'income', 'pin', 'pin', 'dob']);
@@ -169,7 +169,7 @@ describe('an imported vault knows nothing about the person until they say so', (
     transactions: vault.transactions.slice(0, 20),
   };
   const evaluate = (v: DemoVault) =>
-    evaluateShare(v, { share: { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false }, level: 'balanced', online: true, budget: { spent: 0, limit: 20 }, reference: table });
+    evaluateShare(v, { share: freshShare(), level: 'balanced', online: true, budget: { spent: 0, limit: 20 }, reference: table });
 
   it('withholds every detail that was not provided, whatever the defaults say', () => {
     const ev = evaluate(blank);

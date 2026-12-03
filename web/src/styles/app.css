@@ -278,3 +278,11 @@ h1, h2, p { margin: 0; }
 .details__bad { color: var(--ds-leak); }
 .empty-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; max-width: 760px; }
 .empty-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+
+.lifetime { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.preview .t-label { color: #a3a3ab; }
+.preview .seg { border-color: #3b3b41; background: transparent; }
+.preview .seg__btn { color: #a3a3ab; border-right-color: #3b3b41; }
+.preview .seg__btn:hover:not(:disabled):not(.is-on) { background: #1a1a1d; color: #fff; }
+.preview .seg__btn.is-on { background: var(--ds-on-dark); color: var(--ds-ink); }
+.seg__btn:disabled { cursor: not-allowed; }

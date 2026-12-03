@@ -4,8 +4,8 @@ import type { Person } from '@shared/types.ts';
 import type { Disclosure } from '@shared/policy.ts';
 import { FIELDS } from '@shared/registry.ts';
 import { Button, Card, ClassTag, DecisionChip } from '../components/ui.tsx';
-import { evaluateShare, profileValue, SHARE_ROWS, WIDENING_LABEL } from '../ops/share.ts';
-import { loadReference, runOperation, setAcceptRisk, setChoice, updateProfile, widenIncomeBand } from '../state/actions.ts';
+import { evaluateShare, LIFETIMES, profileValue, SHARE_ROWS, WIDENING_LABEL } from '../ops/share.ts';
+import { loadReference, runOperation, setAcceptRisk, setChoice, setLifetime, stopSharing, updateProfile, widenIncomeBand } from '../state/actions.ts';
 import { setState, useStore } from '../state/store.ts';
 import { ShareNaive } from './StubViews.tsx';
 
@@ -95,7 +95,8 @@ function ShareProtected() {
   const reference = useStore((s) => s.reference);
   const busy = useStore((s) => s.busy.share);
   const error = useStore((s) => s.errors.share);
-  const result = useStore((s) => s.results.share) as { id: string; link: string; encrypted: string[]; k: number | null } | undefined;
+  const result = useStore((s) => s.results.share) as { id: string; link: string; encrypted: string[]; k: number | null; expiresAt: string } | undefined;
+  const stopped = useStore((s) => s.shareStopped);
   const queued = useStore((s) => s.queue.includes('share'));
 
   // Download the public sample as soon as the screen opens, so the count is ready.
@@ -197,6 +198,14 @@ function ShareProtected() {
 {draft.withheld.length > 0 ? `\n\n// withheld: ${draft.withheld.join(', ')}` : ''}
 {k !== null ? `\n// k-anonymity: ${k} ${k < required ? '<' : '≥'} ${required}${blocked ? '  HELD BACK' : ''}` : ''}
           </pre>
+          <div className="lifetime">
+            <span className="t-label">Link lasts</span>
+            <div className="seg seg--small" role="group" aria-label="Link lifetime">
+              {LIFETIMES.map((l) => (
+                <button key={l.seconds} type="button" className={`seg__btn ${share.lifetime === l.seconds ? 'is-on' : ''}`} aria-pressed={share.lifetime === l.seconds} onClick={() => setLifetime(l.seconds)}>{l.label}</button>
+              ))}
+            </div>
+          </div>
           <div className="preview__actions">
             <Button variant="primary" disabled={busy || blocked || k === null} onClick={() => void runOperation('share')}>
               {busy ? 'Sharing…' : queued ? 'Waiting to send' : 'Share report'}
@@ -208,6 +217,7 @@ function ShareProtected() {
 
       {error && !blocked && <p className="t-body notice notice--bad">{error}</p>}
       {queued && <p className="t-body notice">You are offline. The report will be shared when you reconnect.</p>}
+      {stopped && !result && <p className="t-body notice" role="status">Stopped. The server deleted its copy, so the link no longer works.</p>}
       {result && (
         <Card className="shared">
           <h2 className="t-heading">Report shared</h2>
@@ -215,8 +225,12 @@ function ShareProtected() {
             Send this link to your accountant. The part after # is the decryption key, which stays in the link and is never sent to a server.
             {result.encrypted.length > 0 ? ` Encrypted for them: ${result.encrypted.join(', ')}.` : ''}
           </p>
+          <p className="t-body">Works until <strong>{new Date(result.expiresAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</strong>, then the server deletes it.</p>
           <CopyLink link={result.link} />
-          <Button onClick={() => setState({ view: 'inspector' })}>See what was sent</Button>
+          <div className="drop__actions">
+            <Button onClick={() => setState({ view: 'inspector' })}>See what was sent</Button>
+            <Button onClick={() => void stopSharing()}>Stop sharing now</Button>
+          </div>
         </Card>
       )}
     </div>

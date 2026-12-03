@@ -53,6 +53,8 @@ test('imported data replaces the sample completely, is remembered on the device,
   await page.click('button:has-text("Save to vault")');
   await expect(page.locator('.banner--own')).toContainText('my_bank.csv');
   await expect(page.locator('.banner--own')).toContainText('10 transactions');
+  // Naive mode would upload the real statement to a deliberately leaky endpoint, so it is off for it.
+  await expect(page.locator('button:has-text("Naive mode")')).toBeDisabled();
   await page.waitForSelector('.bars__bar');
   await expect(page.locator('body')).not.toContainText('Suman Biswas');
   await expect(page.locator('body')).not.toContainText('MEERA');

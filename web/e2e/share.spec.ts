@@ -135,3 +135,43 @@ test('withholding everything exactly leaves no ciphertext at all', async ({ page
   const link = await page.locator('input[aria-label="Report link"]').inputValue();
   expect(link).toMatch(/#\/report\/[a-p]{32}\/-$/);
 });
+
+test('a link lasts as long as chosen, says when it ends, and only its owner can stop it', async ({ page, browser }) => {
+  const t = traffic(page);
+  await openShare(page);
+  await expect(page.locator('.strip--ok')).toContainText('people match');
+
+  // The default is a day; the user picks an hour.
+  await expect(page.locator('[aria-label="Link lifetime"] .is-on')).toHaveText('24 hours');
+  await page.click('[aria-label="Link lifetime"] button:has-text("1 hour")');
+  await page.click('button:has-text("Share report")');
+  await expect(page.locator('.shared')).toContainText('Report shared');
+  expect(JSON.parse(t.posts[0]!.body).ttl_seconds).toBe(3600);
+
+  // It says when it ends, and the time is about an hour away.
+  await expect(page.locator('.shared')).toContainText('Works until');
+  const link = await page.locator('input[aria-label="Report link"]').inputValue();
+  const id = /#\/report\/([a-p]{32})\//.exec(link)![1]!;
+  const stored = (await (await page.request.get(`${API}/v1/public/share/${id}`)).json()) as { expires_at: string };
+  const ms = new Date(stored.expires_at).getTime() - Date.now();
+  expect(ms).toBeGreaterThan(55 * 60_000);
+  expect(ms).toBeLessThanOrEqual(60 * 60_000 + 5_000);
+
+  // The recipient sees the end time too.
+  const accountant = await (await browser.newContext()).newPage();
+  await accountant.goto(link);
+  await expect(accountant.locator('.report')).toContainText('Available until');
+
+  // Nobody else can delete it: no secret, or a made-up one, does nothing.
+  expect((await page.request.delete(`${API}/v1/derived/share/${id}`)).status()).toBe(400);
+  expect((await page.request.delete(`${API}/v1/derived/share/${id}`, { headers: { 'X-Delete-Token': 'a'.repeat(64) } })).status()).toBe(404);
+  expect((await page.request.get(`${API}/v1/public/share/${id}`)).status()).toBe(200);
+
+  // The owner stops it: the server's copy is gone and the link dies.
+  await page.click('button:has-text("Stop sharing now")');
+  await expect(page.locator('[role="status"]')).toContainText('Stopped');
+  await expect(page.locator('.shared')).toHaveCount(0);
+  expect((await page.request.get(`${API}/v1/public/share/${id}`)).status()).toBe(404);
+  await accountant.reload();
+  await expect(accountant.locator('[role="alert"]')).toContainText('not found');
+});

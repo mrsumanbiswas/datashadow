@@ -8,6 +8,7 @@ interface Stored {
   generalised: { dob_band?: string; pin_prefix?: string; income_band?: string; totals?: { m: string; spent: string }[] };
   ciphertext?: string;
   iv?: string;
+  expires_at?: string;
 }
 
 type State =
@@ -54,6 +55,7 @@ export function ReportView({ id, keyLetters }: { id: string; keyLetters: string 
       {state.status === 'ready' && (
         <>
           <p className="t-body muted">The exact details below were decrypted on this device. The server only ever held them encrypted.</p>
+          {state.stored.expires_at && <p className="t-body-sm muted">Available until {new Date(state.stored.expires_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}. After that the server deletes it.</p>}
           <Card>
             <h2 className="t-heading">Exact details</h2>
             {Object.keys(state.exact).length === 0 && <p className="t-body muted">None were shared exactly.</p>}

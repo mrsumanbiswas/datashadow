@@ -95,6 +95,7 @@ export function InspectorView() {
   }, [vault, last, sensitive]);
 
   if (!vault) return <div className="view"><p className="t-body muted">Loading vault…</p></div>;
+  const ownData = vault.source === 'imported';
   const person = vault.person;
 
   const totalBytes = outbound.reduce((n, r) => n + r.leak.bytes, 0);
@@ -116,7 +117,7 @@ export function InspectorView() {
         </div>
         <div className="seg" role="group" aria-label="Mode">
           <button type="button" className={`seg__btn ${isProtected ? 'is-on' : ''}`} aria-pressed={isProtected} onClick={() => setMode('protected')}>Protected</button>
-          <button type="button" className={`seg__btn ${!isProtected ? 'is-on' : ''}`} aria-pressed={!isProtected} onClick={() => setMode('naive')}>Naive mode</button>
+          <button type="button" className={`seg__btn ${!isProtected ? 'is-on' : ''}`} aria-pressed={!isProtected} onClick={() => setMode('naive')} disabled={ownData} title={ownData ? 'Off for your own data: it would upload it' : undefined}>Naive mode</button>
         </div>
       </header>
 

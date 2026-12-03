@@ -6,7 +6,7 @@ import type { ReferenceTable } from '@shared/kanon.ts';
 import type { Decision, DemoVault, PolicyMode, PrivacyLevel } from '@shared/types.ts';
 import type { Classification } from '@shared/sensitivity.ts';
 import type { Header, ImportedRow } from '@shared/statement.ts';
-import { DEFAULT_CHOICES, type ShareState } from '../ops/share.ts';
+import { freshShare, type ShareState } from '../ops/share.ts';
 
 export type View = 'vault' | 'import' | 'share' | 'inspector' | 'evaluation';
 
@@ -92,6 +92,8 @@ export interface State {
   reference: ReferenceTable | null;
   importDraft: ImportDraft | null;
   importError: string | null;
+  /** True after the user stopped sharing, until they share again. */
+  shareStopped: boolean;
   /** Whether the user's own vault is remembered in this browser (false: storage is blocked). */
   remembered: boolean | null;
   /** The on-device model: whether it loaded, how big it is and how long it took. */
@@ -114,10 +116,11 @@ let state: State = {
   errors: {},
   budget: { spent: 0, limit: 20 },
   queue: [],
-  share: { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false },
+  share: freshShare(),
   reference: null,
   importDraft: null,
   importError: null,
+  shareStopped: false,
   remembered: null,
   tagger: { status: 'idle', bytes: 0, loadMs: 0, latencyMs: null },
 };

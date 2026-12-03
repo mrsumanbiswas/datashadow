@@ -291,6 +291,7 @@ export function VaultView() {
   }, [mode]);
 
   const source = useStore((s) => s.vault?.source);
+  const ownData = source === 'imported';
   const fileName = useStore((s) => s.vault?.fileName);
   const count = useStore((s) => s.vault?.transactions.length ?? 0);
   const remembered = useStore((s) => s.remembered);
@@ -319,7 +320,7 @@ export function VaultView() {
         <div className="view__actions">
           <div className="seg" role="group" aria-label="Mode">
             <button type="button" className={`seg__btn ${mode === 'protected' ? 'is-on' : ''}`} aria-pressed={mode === 'protected'} onClick={() => setMode('protected')}>Protected</button>
-            <button type="button" className={`seg__btn ${mode === 'naive' ? 'is-on' : ''}`} aria-pressed={mode === 'naive'} onClick={() => setMode('naive')}>Naive mode</button>
+            <button type="button" className={`seg__btn ${mode === 'naive' ? 'is-on' : ''}`} aria-pressed={mode === 'naive'} onClick={() => setMode('naive')} disabled={ownData} title={ownData ? 'Off for your own data: it would upload it' : undefined}>Naive mode</button>
           </div>
           <Button onClick={() => setState({ view: 'import' })}>Import statement</Button>
           <Button onClick={() => void doExport()} disabled={busy.export}>Export</Button>
@@ -330,7 +331,7 @@ export function VaultView() {
         <div className="banner banner--own" role="status">
           <span className="t-body banner__text">
             <strong>Your statement</strong> · {fileName} · {count.toLocaleString('en-IN')} transactions.{' '}
-            {remembered === false ? 'This browser would not store it, so it will be gone when you close the page.' : 'Kept only in this browser. Nothing was uploaded.'}
+            {remembered === false ? 'This browser would not store it, so it will be gone when you close the page.' : 'Kept only in this browser. Nothing was uploaded.'} Naive mode is off for your own data.
           </span>
           <Button onClick={() => { if (window.confirm('Remove your statement from this device and go back to the sample?')) void removeMyData(); }}>Remove my data</Button>
         </div>
@@ -341,6 +342,7 @@ export function VaultView() {
           <Button onClick={() => void removeMyData()}>Clear sample</Button>
         </div>
       )}
+      {mode === 'naive' && <p className="t-body notice" role="status">Demo only: naive mode sends the sample data to a deliberately leaky endpoint, to measure what leaks.</p>}
       {error && <p className="t-body notice notice--bad" role="alert">Export failed: {error}</p>}
       <Receipt />
       <div className="vault-grid">

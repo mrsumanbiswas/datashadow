@@ -15,7 +15,7 @@ import { computeInsightsLocal, exportCsvLocal, searchLocal, summaryLocal } from 
 import { naiveBody } from '../ops/naive.ts';
 import { buildBenchmark, buildSummary, finishSummary, latestMonthOf, type BenchmarkRequest } from '../ops/protected.ts';
 import type { BenchmarkResult } from '../ops/results.ts';
-import { DEFAULT_CHOICES, evaluateShare, reportLink, sealShare } from '../ops/share.ts';
+import { evaluateShare, freshShare, reportLink, sealShare } from '../ops/share.ts';
 import { getState, setState, type OutboundRecord, type ServerEntry, type State } from './store.ts';
 
 export const API_BASE: string = import.meta.env.VITE_API_BASE ?? 'http://localhost:8080';
@@ -84,7 +84,7 @@ function startFresh(vault: DemoVault | null): Partial<State> {
   return {
     vault, sensitive: vault ? sensitiveValuesOf(vault) : [], vaultReady: true, results: {}, errors: {}, outbound: [], serverEntries: [],
     budget: { spent: 0, limit: BUDGET_LIMIT }, queue: [], importDraft: null, importError: null,
-    share: { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false }, view: 'vault',
+    share: freshShare(), view: 'vault',
   };
 }
 
@@ -171,7 +171,7 @@ export function saveImport(): void {
   setState({
     vault: next, sensitive: sensitiveValuesOf(next), results: {}, errors: {}, outbound: [],
     budget: { spent: 0, limit: BUDGET_LIMIT }, queue: [], importDraft: null, importError: null, view: 'vault',
-    serverEntries: [], share: { choices: { ...DEFAULT_CHOICES }, widenSteps: 0, acceptRisk: false },
+    serverEntries: [], share: freshShare(), mode: 'protected', shareStopped: false,
   });
   void saveVault(next).then((ok) => setState({ remembered: ok }));
 }
@@ -201,7 +201,28 @@ export async function loadReference(): Promise<void> {
 }
 
 export function setMode(mode: PolicyMode): void {
+  // Naive mode sends raw records to a deliberately leaky endpoint, so it never runs on the user's own data.
+  if (mode === 'naive' && getState().vault?.source === 'imported') return;
   setState({ mode, results: {}, errors: {}, queue: [] });
+}
+
+export function setLifetime(seconds: number): void {
+  setState((s) => ({ share: { ...s.share, lifetime: seconds } }));
+}
+
+/** Deletes the server's copy of the last share. Only the secret returned when it was made can do this. */
+export async function stopSharing(): Promise<void> {
+  const shared = getState().results.share as { id: string; deleteToken: string } | undefined;
+  if (!shared) return;
+  setError('share', undefined);
+  try {
+    const res = await fetch(`${API_BASE}/v1/derived/share/${shared.id}`, { method: 'DELETE', headers: { 'X-Delete-Token': shared.deleteToken } });
+    // 404 means it is already gone, which is what was asked for.
+    if (res.status !== 204 && res.status !== 404) throw new Error(`the server answered ${res.status}`);
+    setState((s) => ({ results: { ...s.results, share: undefined }, shareStopped: true }));
+  } catch (err) {
+    setError('share', `Could not stop sharing: ${err instanceof Error ? err.message : 'request failed'}. The link still works until it expires.`);
+  }
 }
 
 function addRecord(r: Omit<OutboundRecord, 'id' | 'at'>): OutboundRecord {
@@ -371,15 +392,16 @@ async function runProtected(op: OperationId, query: string): Promise<unknown> {
   if (op === 'share' && sharing) {
     const t0 = performance.now();
     const sealed = await sealShare(sharing.draft);
-    const body = JSON.stringify(sealed.request);
+    const body = JSON.stringify({ ...sealed.request, ttl_seconds: getState().share.lifetime });
     const prepMs = performance.now() - t0;
     const sent = await sendDerived('/v1/derived/share', op, body, prepMs, base, sensitive);
     if (!sent) return undefined;
-    const { id } = sent as { id: string };
+    const { id, delete_token: deleteToken, expires_at: expiresAt } = sent as { id: string; delete_token: string; expires_at: string };
     const result = {
       id, link: reportLink(id, sealed.keyLetters), encrypted: Object.keys(sharing.draft.exact),
-      generalised: sharing.draft.generalised, k: sharing.k,
+      generalised: sharing.draft.generalised, k: sharing.k, expiresAt, deleteToken,
     };
+    setState({ shareStopped: false });
     setResult(op, result);
     return result;
   }
@@ -438,6 +460,11 @@ async function sendDerived(
       const kinds = (json as { findings?: string[] } | null)?.findings?.join(', ') ?? 'identifiers';
       addRecord({ ...rec, ok: false });
       setError(op, `The server's privacy firewall refused this request (found: ${kinds}).`);
+      return undefined;
+    }
+    if (status === 429) {
+      addRecord({ ...rec, ok: false });
+      setError(op, (json as { error?: string } | null)?.error ?? 'Too many requests from this network. Wait a moment and try again.');
       return undefined;
     }
     if (status !== 200) throw new Error(`server answered ${status}`);

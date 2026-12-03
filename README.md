@@ -14,7 +14,7 @@ identifying slipped through.
 
 The same app runs on two paths, so every claim is measured against a baseline:
 
-- **naive**: sends raw records to the server, as most apps do.
+- **naive**: sends raw records to the server, as most apps do. It exists to be measured, so it runs only on the built-in sample data and is switched off for any statement you import.
 - **protected**: classifies fields locally, decides per operation where the work
   should run, and transforms data before it leaves.
 
@@ -73,6 +73,10 @@ a public reference sample match the generalised details and holds the share back
 if too few do, offering to widen the income band, shorten the PIN prefix or use a
 birth decade.
 
+**Ending a share.** The sender chooses how long the link works. The server deletes the encrypted
+copy when that time is up, and the sender can end it sooner with "Stop sharing now". Only the
+secret returned when the share was made can delete it, and the server keeps only its hash.
+
 **Offline.** Local operations keep working. Server-bound work waits in a queue and
 runs on reconnect.
 
@@ -118,7 +122,7 @@ instead of uploading anything.
   reported on salary lines. Numbers for every test set are in `eval/results/names.json`.
 - The k-anonymity check uses a synthetic reference sample. In production it would
   be census-style aggregate counts.
-- Shared reports are held in server memory for 24 hours. There is no database yet.
+- Shared reports are held in server memory only, for the time the sender picks (1 hour, 24 hours or 7 days), and are lost if the server restarts. There is no database yet.
 - Residual contextual leakage cannot be ruled out.
 
 ## Run it
@@ -202,7 +206,7 @@ cd server
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o datashadow-server .
 ```
 
-Run it under systemd with `ALLOW_ORIGIN` set to the web app's https origin. The
+Run it under systemd with `ALLOW_ORIGIN` set to the web app's https origin. Each network address is limited to 240 calls a minute (bursts of 120) and 30 new shares an hour, with at most 20 live shares at once; `RATE_PER_MIN`, `RATE_BURST` and `SHARES_PER_HOUR` change the first three. Behind a tunnel on the same machine the real address is read from `CF-Connecting-IP`, and that header is believed only for connections from the machine itself. The
 server speaks plain HTTP and embeds its public data files, so a `t4g.micro` is
 plenty. Expose it through an outbound-only tunnel such as Cloudflare Tunnel, which
 adds TLS and leaves no inbound port open. The container route (`compose.yaml` with
