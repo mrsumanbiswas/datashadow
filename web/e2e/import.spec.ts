@@ -178,3 +178,24 @@ test('several statements are read together, overlaps count once, and more can be
   // Nothing was uploaded at any point.
   expect(calls.filter((x) => x.startsWith('POST'))).toEqual([]);
 });
+
+test('a statement that spans years shows the latest year of bars, and says there is more', async ({ page }) => {
+  const dir = mkdtempSync(join(tmpdir(), 'long-'));
+  const file = join(dir, 'three_years.csv');
+  const lines = ['Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance'];
+  for (let y = 2024; y <= 2026; y++) for (let m = 1; m <= 12; m++) {
+    const d = `15/${String(m).padStart(2, '0')}/${String(y).slice(2)}`;
+    lines.push(`${d},ZOMATO ORDER ${y}${m},0000000000000001,${d},${100 * m}.00,,50000.00`);
+  }
+  writeFileSync(file, lines.join('\n'));
+  await toImport(page);
+  await page.setInputFiles('input[aria-label="Statement file"]', file);
+  await page.click('button:has-text("Save to vault")');
+  await page.waitForSelector('.bars__bar');
+  expect(await page.locator('.bars__bar').count()).toBe(12);
+  await expect(page.locator('.insights')).toContainText('The latest 12 of 36 months');
+  // The bars stay inside their card.
+  const box = await page.locator('.bars').boundingBox();
+  const card = await page.locator('.insights').boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(card!.x + card!.width + 1);
+});

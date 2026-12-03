@@ -107,7 +107,8 @@ h1, h2, p { margin: 0; }
 .vault-grid { display: grid; grid-template-columns: minmax(0, 1fr) 540px; gap: var(--ds-space-6); align-items: start; }
 @media (max-width: 1280px) { .vault-grid { grid-template-columns: 1fr; } }
 .insights__big { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-.bars { display: flex; align-items: flex-end; gap: 10px; height: 176px; border-bottom: 1px solid var(--ds-ink); }
+.bars { display: flex; align-items: flex-end; gap: 10px; height: 176px; border-bottom: 1px solid var(--ds-ink); min-width: 0; overflow: hidden; }
+.bars__col { min-width: 0; }
 .bars__col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; justify-content: flex-end; }
 .bars__bar { width: 100%; background: #c9c9ce; border-radius: 0; }
 .bars__bar.is-latest { background: var(--ds-ink); }

@@ -106,7 +106,10 @@ function Insights() {
   const latest = data.months[data.months.length - 1];
   const prev = data.months[data.months.length - 2];
   const delta = latest && prev && prev.spent > 0 ? Math.round(((latest.spent - prev.spent) / prev.spent) * 100) : null;
-  const maxSpent = Math.max(...data.months.map((m) => m.spent), 1);
+  // A ten-year statement has 120 months, far more than a card has room for: show the latest year and say so.
+  const SHOWN_MONTHS = 12;
+  const shown = data.months.slice(-SHOWN_MONTHS);
+  const maxSpent = Math.max(...shown.map((m) => m.spent), 1);
   const maxCat = Math.max(...data.categories.map((c) => c.spent), 1);
 
   return (
@@ -127,7 +130,7 @@ function Insights() {
         </span>
       </div>
       <div className="bars" role="img" aria-label="Spending by month">
-        {data.months.map((m) => (
+        {shown.map((m) => (
           <div key={m.month} className="bars__col">
             <div
               className={`bars__bar ${m.month === data.latest_month ? 'is-latest' : ''}`}
@@ -138,6 +141,9 @@ function Insights() {
           </div>
         ))}
       </div>
+      {data.months.length > SHOWN_MONTHS && (
+        <p className="t-body-sm muted">The latest {SHOWN_MONTHS} of {data.months.length} months. Search and export cover all of them.</p>
+      )}
       <div className="cats">
         {data.categories.slice(0, 5).map((c) => (
           <div key={c.name} className="cats__row">
