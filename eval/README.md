@@ -190,4 +190,4 @@ A fresh browser per run, with the sample data. Each run tries all six operations
 | Protected | 6 of 6 | 6 of 6 | 4 of 6 straight away, 2 more on reconnect, 0 failed |
 | Naive | 6 of 6 | 6 of 6 | 0 of 6 |
 
-Notes. The protected summary under throttling includes a one-time 154 KB download of the on-device model (about 3 s at 400 kbps), so it is slower there than the naive summary. For the protected run the public reference sample used by the share check was already downloaded, as it is after one visit to the Share screen. Memory (JavaScript heap, Chromium): 5.6 MB with the sample loaded, 6.1 MB after all six operations with the model loaded.
+Notes. The protected summary under throttling includes a one-time 154 KB download of the on-device model (about 3 s at 400 kbps), so it is slower there than the naive summary. For the protected run the public reference sample used by the share check was already downloaded, as it is after one visit to the Share screen. Memory (JavaScript heap, Chromium) stays around 6 MB with the sample loaded and the model in use; the exact figures from the last run are in `memory` in `resilience.json`.
